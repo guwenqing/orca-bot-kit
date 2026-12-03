@@ -22,6 +22,14 @@
 //       And a control: an ordinary process whose last argument ends in /agy
 //       (`node server.js --cache /tmp/agy`) is still stopped, and no agy line
 //       is said for it, while the plain agy beside it gets no signal.
+//       A failed read of a process's executable is no leave to signal it
+//       (review of PR #875): where the one-pid read (`ps -o
+//       pid=,ppid=,tpgid=,comm= -p <pid>`) fails and the command could be
+//       agy, a path with spaces included, the process gets no signal, stays
+//       alive, and a line names its pid and says the kit cannot tell whether
+//       it is agy. The control: the same failed read of `node server.js` is
+//       stopped as before. The fake ps fails that read alone with `psErrors`;
+//       the read of the whole table still works.
 //   B9  In every run here, the fake `agy` first on the sandbox's PATH is
 //       never called. A process in the fake process table whose command is
 //       agy is a line of the table, not a run of agy.
@@ -251,6 +259,47 @@ describe('B4 an agy process left in the work dir after a retire', { concurrency:
     assert.deepEqual(linesOf(result).filter((line) => line.includes(String(NODE)) && /\bOrca\b/.test(line)), [], `no line says Orca did not end the node process, got:\n${said}`);
     assert.deepEqual(reaching(calls, AGY_BARE), [], `the plain agy beside it gets no signal, got kills: ${JSON.stringify(calls)}`);
     await assertAliveAndNamed(box, result, AGY_BARE, 'obk retire');
+    await assertAgyNeverRan(agy);
+  });
+
+  test('B4 retire of an agy session sends no signal to a process whose executable cannot be read and whose command could be agy by a path with spaces; it stays alive, and its pid is named', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, work } = await agyFleet(box);
+    const spaced = path.join(box.root, 'tools with spaces', 'agy');
+    await box.orca.set({
+      processes: [{ pid: AGY_BARE, ppid: 1, pgid: AGY_BARE, cwd: work, command: spaced, comm: spaced }],
+      psErrors: { [AGY_BARE]: 'ps: malloc failed' },
+    });
+
+    const result = await box.run(['retire', '--bots', 'bots', '--bot', BOT, '--session', 'dev']);
+
+    const said = `${result.stdout}${result.stderr}`;
+    assert.equal(result.code, 0, `obk retire should have worked:\n${said}`);
+    const calls = await kills(box);
+    assert.deepEqual(reaching(calls, AGY_BARE), [], `a failed read of its executable is no leave to signal what could be agy (${AGY_BARE}), got kills: ${JSON.stringify(calls)}\n${said}`);
+    assert.ok((await alive(box)).includes(AGY_BARE), `it is still alive:\n${said}`);
+    assert.ok(
+      linesOf(result).some((line) => line.includes(String(AGY_BARE)) && /(?<![\w-])agy(?![\w-])/i.test(line)),
+      `a line names its pid and says the kit cannot tell whether it is agy, got:\n${said}`,
+    );
+    await assertAgyNeverRan(agy);
+  });
+
+  test('B4 the control: retire of an agy session still stops a process whose executable cannot be read and whose command could not be agy', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, work } = await agyFleet(box);
+    await box.orca.set({
+      processes: [{ pid: ORDINARY, ppid: 1, pgid: ORDINARY, cwd: work, command: 'node server.js', comm: 'node' }],
+      psErrors: { [ORDINARY]: 'ps: malloc failed' },
+    });
+
+    const result = await box.run(['retire', '--bots', 'bots', '--bot', BOT, '--session', 'dev']);
+
+    const said = `${result.stdout}${result.stderr}`;
+    assert.equal(result.code, 0, `obk retire should have worked:\n${said}`);
+    const calls = await kills(box);
+    assert.ok(reaching(calls, ORDINARY).some((args) => args[1] === 'TERM'), `TERM reaches node server.js, got kills: ${JSON.stringify(calls)}\n${said}`);
+    assert.ok(!(await alive(box)).includes(ORDINARY), `node server.js is gone:\n${said}`);
     await assertAgyNeverRan(agy);
   });
 });
