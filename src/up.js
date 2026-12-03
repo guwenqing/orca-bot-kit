@@ -570,12 +570,12 @@ export const paneKeyOf = (tab) => (typeof tab?.tabId === 'string' && typeof tab.
  * lists an agent's session only once the agent has reported, which can come
  * after its launch, so this is asked again later (review of PR #875). Nothing
  * is written, and nothing refused, when Orca cannot say: the book keeps the
- * tab, and a later run asks again.
+ * tab, and a later run asks again. `options` limits the time Orca is given.
  */
-export async function noteAgySession(home, name, tabId, paneKey) {
+export async function noteAgySession(home, name, tabId, paneKey, options) {
   let reported;
   try {
-    reported = agentSession(home, paneKey);
+    reported = agentSession(home, paneKey, options);
   } catch {
     return undefined;
   }

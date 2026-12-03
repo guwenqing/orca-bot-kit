@@ -15,7 +15,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 import { ownerMayEnter, writeKitFile } from './kit-files.js';
-import { SHELL_ENV } from './launch.js';
+import { SHELL_ENV, shellWord } from './launch.js';
 import { TAB_ENV } from './record.js';
 
 // The Orca that works for a normal user: `/usr/local/bin/orca` is a root-only
@@ -612,8 +612,22 @@ export function launchAgy(home, { model, effort, prompt } = {}) {
   if (result?.outcome?.kind !== 'terminal' || typeof handle !== 'string') {
     throw new Error(`Orca was asked to start agy in a tab and gave no tab back: ${JSON.stringify(result?.outcome ?? result)}. Nothing was typed. Look at the project's tabs in Orca, and close one that agy left there.`);
   }
-  const paneKey = typeof result.outcome.paneKey === 'string' ? result.outcome.paneKey : undefined;
-  const tabId = tabs(home).find((tab) => tab.handle === handle)?.tabId ?? paneKey?.split(':')[0];
+  // The tab id comes from the launch's own answer, with nothing more asked of
+  // Orca: a read that fails here would leave a running agy whose tab the book
+  // never holds (review of PR #875). Only an answer with no pane key is
+  // looked up in the project's tabs.
+  const paneKey = typeof result.outcome.paneKey === 'string' && result.outcome.paneKey.includes(':') ? result.outcome.paneKey : undefined;
+  let tabId = paneKey?.split(':')[0];
+  if (tabId === undefined) {
+    try {
+      tabId = tabs(home).find((tab) => tab.handle === handle)?.tabId;
+    } catch {
+      tabId = undefined;
+    }
+  }
+  if (tabId === undefined) {
+    throw new Error(`Orca started agy in the terminal ${handle}, and gave no tab id for it, so the kit cannot hold its tab. Close it yourself: ${shellWord(orcaCli())} terminal close --terminal ${shellWord(handle)} --tab`);
+  }
   return { handle, tabId, paneKey };
 }
 
@@ -623,11 +637,11 @@ export const ANTIGRAVITY = 'antigravity';
 /**
  * The session Orca reports for the agent in the pane `paneKey` at `home`, or
  * undefined when it has reported none yet: Orca lists an agent's session only
- * once it reported to Orca (#870).
+ * once it reported to Orca (#870). `options` is `orca`'s, such as a time limit.
  */
-export function agentSession(home, paneKey) {
+export function agentSession(home, paneKey, options) {
   if (paneKey === undefined) return undefined;
-  const agents = orca(['agent', 'list', '--worktree', `path:${home}`])?.agents ?? [];
+  const agents = orca(['agent', 'list', '--worktree', `path:${home}`], options)?.agents ?? [];
   const id = agents.find((agent) => agent.paneKey === paneKey)?.orcaSessionId;
   return typeof id === 'string' && id !== '' ? id : undefined;
 }

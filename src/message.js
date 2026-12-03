@@ -217,7 +217,7 @@ export async function sendMessage(bots, { to: target, from: sender, tab, subject
     const turn = takeMailboxTurn(from.home, from.session);
     if (turn !== undefined) {
       try {
-        const made = await agyMailboxHere(from);
+        const made = await agyMailboxHere(from, Date.now() + HOLD_MS);
         if (made !== undefined) from = { ...from, mailbox: made };
       } finally {
         turn.release();
@@ -383,7 +383,7 @@ async function mailOf(bots, who, peek, until) {
   // types no launch line there to make one at its start (#870). A peek makes
   // nothing.
   if (who.harness === AGY && !peek) {
-    const made = await agyMailboxHere(who, timeLeft(until));
+    const made = await agyMailboxHere(who, until);
     if (made !== undefined) who = { ...who, mailbox: made };
   }
   if (who.mailbox === undefined) {
@@ -818,16 +818,18 @@ function whyNotReachable(bot, session, harness, held) {
  * tab that makes it, and the session's own tab is the only one that may
  * (#317, #870). The caller holds the session's mailbox turn.
  */
-async function agyMailboxHere(who, wait) {
+async function agyMailboxHere(who, until) {
   if (who.harness !== AGY || who.tab === undefined) return undefined;
   if (process.env[TAB_ENV] !== who.tab || process.env[TERMINAL_ENV] === undefined) return undefined;
-  const live = tabs(who.home, wait).find((tab) => tab.tabId === who.tab);
+  // Each call to Orca is given what is left of the hold, read again before it
+  // (review of PR #875).
+  const live = tabs(who.home, timeLeft(until)).find((tab) => tab.tabId === who.tab);
   if (live === undefined || live.handle !== process.env[TERMINAL_ENV]) return undefined;
   // The session Orca reports for it, when the book has none yet: Orca can
   // report it after the launch (review of PR #875).
-  if (typeof readBook(who.home).sessions[who.session]?.session !== 'string') await noteAgySession(who.home, who.session, who.tab, paneKeyOf(live));
+  if (typeof readBook(who.home).sessions[who.session]?.session !== 'string') await noteAgySession(who.home, who.session, who.tab, paneKeyOf(live), timeLeft(until));
   if (who.mailbox !== undefined) return undefined;
-  return (await newMailbox(who.home, who.bot, who.session, `${who.bot}/${who.session}`, who.tab, undefined, wait)).mailbox;
+  return (await newMailbox(who.home, who.bot, who.session, `${who.bot}/${who.session}`, who.tab, undefined, timeLeft(until))).mailbox;
 }
 
 const notUpYet = (who) => (who.harness === AGY && who.tab !== undefined
