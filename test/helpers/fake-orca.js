@@ -706,6 +706,62 @@
 //               `runDuring`'s alone. What
 //               the harness does is helpers/cli.js `harnessComesUp`; the fake
 //               only says when and where. Orca never lists it.
+//   agents      [{ orcaSessionId, kind, agent, state, worktreeId, workspace,
+//               repo, hostId, paneKey, title, updatedAt, handle, worktreePath }]
+//               — the agents `agent launch` started, in the words `agent
+//               list` answers with, and two keys of the fake's own, `handle`
+//               and `worktreePath`, which the listing leaves out. Written by
+//               the fake; a test may change one (its `orcaSessionId`, its
+//               `state`) to put Orca in that state. `terminal close` of an
+//               agent's terminal takes the agent off the list, as Orca 1.4.287
+//               did (#870, seen live: after the close `agent list` no longer
+//               listed it).
+//   agentReports  false: an agent `agent launch` starts from then on has not
+//               reported to Orca yet, so `agent list` gives it no
+//               `orcaSessionId` until a test sets one. Left out, each agent
+//               has an `orcaSessionId` of its own, a new UUID, from its
+//               launch. Seen live on Orca 1.4.287 (#870): a terminal agent
+//               shows no orcaSessionId until it first reports to Orca; the
+//               probe's agent had reported by the time it was listed. How
+//               soon an agent reports after its launch was not measured.
+//   agentLaunches  [{ handle, tabId, agent, model, effort, prompt,
+//               worktreePath }] — every `agent launch` the fake carried out,
+//               in order, with what it was given (undefined left out). Written
+//               by the fake, for a test to read; Orca never lists it.
+//
+// `agent launch` and `agent list`, as Orca 1.4.287 answered them in a live
+// probe on 2026-12-03 (#870). The kit asks Orca to start an agy session with
+//
+//   agent launch --agent antigravity --surface terminal --worktree path:<p>
+//                [--model <m>] [--effort <e>] --prompt <text> --json
+//
+// and Orca makes a new tab in that project and types the agy command line
+// into it itself (seen live: the agy flag that skips permissions, the model,
+// and the prompt as an interactive prompt). The fake types nothing into the
+// tab: `typed` stays what the kit sent, and the kit sent nothing. The answer,
+// key for key as live: `result.outcome` { kind: 'terminal', handle, paneKey },
+// `worktreeId`, `receipt` { mode, preferred, reason, detail }, `prompt`
+// { delivery: 'submit', outcome: 'handed-to-terminal' }, `placement`
+// { groupId }, `operationId`. The paneKey is `<tabId>:<leafId>`; live the tab
+// id and the leaf id were UUIDs and the handle `term_<uuid>`; here the tab id
+// and the leaf id are UUIDs and the handle is `term_<n>`, as every handle of
+// this fake is, because the fake `ps` numbers its pids by it. The new
+// terminal is listed as live: `title: 'agy'`, `agentIdentity: 'antigravity'`,
+// `connected: true`, `writable: true`, beside the fields every terminal here
+// has, and its private `startedBy: 'antigravity'`, which no answer carries,
+// tells the fake `ps` that agy is in front of it (helpers/fake-ps.js). A
+// project the fake has no setup for is refused `selector_not_found`, as
+// `terminal create` refuses it. The fake models only what the kit asks for:
+// another `--agent` or `--surface` is refused `invalid_argument`, and so is a
+// call with no `--prompt` (not seen live; the kit always gives one). An
+// `--effort` with no `--model` is refused `invalid_argument` too: the request
+// for #870 says Orca takes an effort for agy only with a model (not seen
+// live). `fail`, `hang` and the rest apply as to any command.
+//
+// `agent list [--worktree path:<p>] --json` answers { agents, truncated:
+// false, hostScope: { hostIds: ['local'], omittedHostIds: [] } }, every agent
+// of `agents` whose terminal is still there, of that project when one is
+// named. A project with no setup is refused as `terminal list` refuses it.
 //
 // Attestation, as Orca 1.4.210 does it (measured live on 2026-09-25, #317). A
 // process in a tab carries that tab's handle in ORCA_TERMINAL_HANDLE, and Orca
@@ -1218,7 +1274,7 @@ if (command === 'worktree set') {
  * seen to do, which only `terminal send` answers.
  */
 const asReported = (terminal) => {
-  const { typed: _typed, notices: _notices, closingFor: _closingFor, closingAs: _closingAs, foreground: _foreground, screen: _screen, screenSource: _screenSource, screenAfterSend: _screenAfterSend, nextScreens: _nextScreens, tuiIdle: _tuiIdle, thenScreen: _thenScreen, readsBeforeThen: _readsBeforeThen, submit: _submit, refuseClose: _refuseClose, afterMail: _afterMail, draft: _draft, ...rest } = terminal;
+  const { typed: _typed, notices: _notices, closingFor: _closingFor, closingAs: _closingAs, foreground: _foreground, screen: _screen, screenSource: _screenSource, screenAfterSend: _screenAfterSend, nextScreens: _nextScreens, tuiIdle: _tuiIdle, thenScreen: _thenScreen, readsBeforeThen: _readsBeforeThen, submit: _submit, refuseClose: _refuseClose, afterMail: _afterMail, draft: _draft, startedBy: _startedBy, ...rest } = terminal;
   return rest.orphaned === true
     ? { ...rest, ...identity(), ...connectedOf(terminal), tabId: `pty:${rest.ptyId}`, leafId: `pty:${rest.ptyId}`, orphaned: true }
     : { ...rest, ...identity(), ...connectedOf(terminal), orphaned: false };
@@ -1314,6 +1370,93 @@ if (command === 'terminal create') {
   ok({ terminal: asReported(terminal) });
 }
 
+// Orca starts an agent in a new tab of a project and types its command line
+// itself (#870; see `agent launch` at the top of this file).
+if (command === 'agent launch') {
+  const target = worktreePathOf(flag('--worktree'));
+  const setup = target === undefined ? undefined : setupAt(target);
+  if (!setup) fail('selector_not_found', `no worktree matches ${flag('--worktree')}`);
+  if (flag('--agent') !== 'antigravity') {
+    fail('invalid_argument', `the fake answers agent launch only for --agent antigravity, got: ${flag('--agent')}`);
+  }
+  if (flag('--surface') !== 'terminal') {
+    fail('invalid_argument', `the fake answers agent launch only for --surface terminal, got: ${flag('--surface')}`);
+  }
+  if (flag('--prompt') === undefined) fail('invalid_argument', 'the fake answers agent launch only with a --prompt');
+  if (flag('--effort') !== undefined && flag('--model') === undefined) {
+    fail('invalid_argument', 'an --effort for antigravity needs a --model');
+  }
+
+  const n = state.nextId ?? 1;
+  state.nextId = n + 1;
+  const tabId = randomUUID();
+  const leafId = randomUUID();
+  const terminal = {
+    handle: `term_${n}`,
+    tabId,
+    paneKey: `${tabId}:${leafId}`,
+    ptyId: `${setup.id}::${setup.path}@@${n.toString(16).padStart(8, '0')}`,
+    leafId,
+    worktreeId: `${setup.repoId}::${setup.path}`,
+    worktreePath: setup.path,
+    title: 'agy',
+    agentIdentity: 'antigravity',
+    connected: true,
+    writable: true,
+    typed: [],
+    startedBy: 'antigravity',
+  };
+  state.terminals = [...(state.terminals ?? []), terminal];
+  state.agents = [...(state.agents ?? []), {
+    ...(state.agentReports === false ? {} : { orcaSessionId: randomUUID() }),
+    kind: 'terminal',
+    agent: 'antigravity',
+    state: 'working',
+    worktreeId: terminal.worktreeId,
+    workspace: setup.displayName ?? path.basename(setup.path),
+    repo: setup.displayName ?? path.basename(setup.path),
+    hostId: 'local',
+    paneKey: terminal.paneKey,
+    title: 'agy',
+    updatedAt: Date.now(),
+    handle: terminal.handle,
+    worktreePath: setup.path,
+  }];
+  state.agentLaunches = [...(state.agentLaunches ?? []), {
+    handle: terminal.handle,
+    tabId,
+    agent: flag('--agent'),
+    model: flag('--model'),
+    effort: flag('--effort'),
+    prompt: flag('--prompt'),
+    worktreePath: setup.path,
+  }];
+  save();
+
+  ok({
+    outcome: { kind: 'terminal', handle: terminal.handle, paneKey: terminal.paneKey },
+    worktreeId: terminal.worktreeId,
+    receipt: { mode: 'terminal', preferred: 'terminal', reason: 'requested', detail: 'Started a terminal agent, as requested.' },
+    prompt: { delivery: 'submit', outcome: 'handed-to-terminal' },
+    placement: { groupId: randomUUID() },
+    operationId: `${Date.now()}-${randomUUID().replaceAll('-', '')}`,
+  });
+}
+
+// The agents Orca knows, by the terminal each runs in (#870).
+if (command === 'agent list') {
+  const target = worktreePathOf(flag('--worktree'));
+  if (flag('--worktree') !== undefined && (target === undefined || !setupAt(target))) {
+    fail('selector_not_found', `no worktree matches ${flag('--worktree')}`);
+  }
+  const live = new Set((state.terminals ?? []).filter((terminal) => terminal.closingFor === undefined).map((terminal) => terminal.handle));
+  const shown = (state.agents ?? [])
+    .filter((agent) => live.has(agent.handle))
+    .filter((agent) => target === undefined || agent.worktreePath === target)
+    .map(({ handle: _handle, worktreePath: _worktreePath, ...rest }) => rest);
+  ok({ agents: shown, truncated: false, hostScope: { hostIds: ['local'], omittedHostIds: [] } });
+}
+
 if (command === 'terminal close') {
   // Orca's whole-project close. It is not a refusal the kit could handle and
   // report: it is a call the kit must never make, so the fake stops the run
@@ -1355,6 +1498,8 @@ if (command === 'terminal close') {
   } else {
     state.terminals = state.terminals.filter((entry) => entry !== terminal);
   }
+  // The agent that ran in it is no longer listed (#870, seen live on 1.4.287).
+  if (state.agents !== undefined) state.agents = state.agents.filter((agent) => agent.handle !== terminal.handle);
   save();
   ok({
     close: {
@@ -1372,7 +1517,7 @@ if (command === 'terminal close') {
 if (command === 'terminal show') {
   const terminal = (state.terminals ?? []).find((entry) => entry.handle === flag('--terminal'));
   if (!terminal) fail('terminal_not_found', `no terminal with handle ${flag('--terminal')}`);
-  const { typed: _typed, notices: _notices, closingFor: _closingFor, closingAs: _closingAs, foreground: _foreground, screen: _screen, screenSource: _screenSource, screenAfterSend: _screenAfterSend, nextScreens: _nextScreens, tuiIdle: _tuiIdle, thenScreen: _thenScreen, readsBeforeThen: _readsBeforeThen, submit: _submit, refuseClose: _refuseClose, afterMail: _afterMail, draft: _draft, ...rest } = terminal;
+  const { typed: _typed, notices: _notices, closingFor: _closingFor, closingAs: _closingAs, foreground: _foreground, screen: _screen, screenSource: _screenSource, screenAfterSend: _screenAfterSend, nextScreens: _nextScreens, tuiIdle: _tuiIdle, thenScreen: _thenScreen, readsBeforeThen: _readsBeforeThen, submit: _submit, refuseClose: _refuseClose, afterMail: _afterMail, draft: _draft, startedBy: _startedBy, ...rest } = terminal;
   ok({ terminal: { ...rest, ...identity(), ...connectedOf(terminal), orphaned: terminal.orphaned === true } });
 }
 
