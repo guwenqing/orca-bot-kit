@@ -1906,7 +1906,7 @@ function bareClaudeStarts(code) {
 }
 
 /** Whether an array's text names a harness other than Claude Code as a literal. */
-const namesOtherHarness = (text) => /'--harness'\s*,\s*'(?:codex|pi)'/.test(text);
+const namesOtherHarness = (text) => /'--harness'\s*,\s*'(?:codex|pi|agy)'/.test(text);
 
 /**
  * Why a system test may start a Claude Code session with Remote Control on, one
@@ -1959,6 +1959,7 @@ test('the check for Remote Control off sees an init, a session add or a temp mak
     ['a session add naming Pi', "obkJson(['session', 'add', '--bots', bots, '--bot', bot, '--harness', 'pi']);"],
     ['a session add given Codex trust', "obkJson(['session', 'add', '--bots', bots, '--bot', PEER, ...codexTrustArgs(bots)]);"],
     ['a session add on a bot made on Pi', "obkJson(['bot', 'create', '--bots', bots, '--name', BOT, '--harness', 'pi']);\nobkJson(['session', 'add', '--bots', bots, '--bot', BOT, '--name', 'one']);"],
+    ['a session add on a bot made on agy', "obkJson(['bot', 'create', '--bots', bots, '--name', BOT, '--harness', 'agy']);\nobkJson(['session', 'add', '--bots', bots, '--bot', BOT, '--name', 'one']);"],
     ['a Claude temp make, off', "obkJson(['temp', 'make', '--bots', bots, '--name', DEV, '--prompt', TASK, ...RC_OFF], inTab(lead));"],
     ['a temp make naming Codex', "obkJson(['temp', 'make', '--bots', bots, '--name', REVIEW, '--harness', 'codex']);"],
     ['the words in a comment', "// obkJson(['init', '--bots', bots, '--harness', 'claude']);\n/* ['temp', 'make', '--bots', bots] */"],
