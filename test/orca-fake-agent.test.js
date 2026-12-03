@@ -107,7 +107,7 @@ test('with agentReports false the agent has no orcaSessionId until one is set', 
   assert.equal('orcaSessionId' in agent, false);
 });
 
-test('the fake refuses a launch in a folder Orca has no project for, an agent it does not model, and an effort with no model', async (t) => {
+test('the fake refuses a launch in a folder Orca has no project for, an agent it does not model, and an effort with no model; it takes one with no prompt', async (t) => {
   const box = await createSandbox(t);
   const home = box.path('ws');
 
@@ -118,6 +118,9 @@ test('the fake refuses a launch in a folder Orca has no project for, an agent it
   assert.equal(ask(box, launch(home, '--effort', 'high')).answer.error.code, 'invalid_argument');
   assert.deepEqual(await box.orca.terminals(), [], 'a refused launch makes no tab');
   assert.equal(ask(box, launch(home, '--model', 'm', '--effort', 'high')).answer.ok, true, 'the control: an effort with a model is taken');
+  const bare = ['agent', 'launch', '--agent', 'antigravity', '--worktree', `path:${home}`, '--surface', 'terminal', '--json'];
+  assert.equal(ask(box, bare).answer.ok, true, 'a launch with no --prompt is taken, as Orca\'s usage gives --prompt as optional');
+  assert.equal((await box.orca.state()).agentLaunches.at(-1).prompt, undefined, 'and records no prompt');
 });
 
 test('the fake ps finds agy in front of a tab Orca launched agy in', async (t) => {

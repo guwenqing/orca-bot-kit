@@ -752,11 +752,12 @@
 // tells the fake `ps` that agy is in front of it (helpers/fake-ps.js). A
 // project the fake has no setup for is refused `selector_not_found`, as
 // `terminal create` refuses it. The fake models only what the kit asks for:
-// another `--agent` or `--surface` is refused `invalid_argument`, and so is a
-// call with no `--prompt` (not seen live; the kit always gives one). An
-// `--effort` with no `--model` is refused `invalid_argument` too: the request
-// for #870 says Orca takes an effort for agy only with a model (not seen
-// live). `fail`, `hang` and the rest apply as to any command.
+// another `--agent` or `--surface` is refused `invalid_argument`. `--prompt`
+// may be left out, as Orca 1.4.287's usage gives it (`[--prompt <text>]`); the
+// launch then records no prompt. An `--effort` with no `--model` is refused
+// `invalid_argument`: Orca's usage note says "--effort requires --model"
+// (the refusal itself was not seen live). `fail`, `hang` and the rest apply
+// as to any command.
 //
 // `agent list [--worktree path:<p>] --json` answers { agents, truncated:
 // false, hostScope: { hostIds: ['local'], omittedHostIds: [] } }, every agent
@@ -1382,7 +1383,6 @@ if (command === 'agent launch') {
   if (flag('--surface') !== 'terminal') {
     fail('invalid_argument', `the fake answers agent launch only for --surface terminal, got: ${flag('--surface')}`);
   }
-  if (flag('--prompt') === undefined) fail('invalid_argument', 'the fake answers agent launch only with a --prompt');
   if (flag('--effort') !== undefined && flag('--model') === undefined) {
     fail('invalid_argument', 'an --effort for antigravity needs a --model');
   }

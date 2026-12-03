@@ -69,6 +69,7 @@ import {
   liveTab,
   MODEL,
   NAMES_AGY,
+  RUNS_AGY,
   ok,
   PROMPT,
 } from './helpers/agy.js';
@@ -172,7 +173,7 @@ describe('B2 up of an agy session', { concurrency: 4 }, () => {
     assert.ok(harnessPartOf(line ?? '').startsWith(`${TAB_SHELL} ${cliOnLine(box.cli)} claude `), `review's tab gets a Claude launch line, got: ${line}`);
 
     const typed = (await box.orca.terminals()).flatMap((terminal) => typedInto(terminal));
-    assert.deepEqual(typed.filter((text) => NAMES_AGY.test(text)), [], 'no word of an agy command is typed into any tab');
+    assert.deepEqual(typed.filter((text) => RUNS_AGY.test(text)), [], 'no word of an agy command is typed into any tab');
     const entry = await sessionIn(bots, BOT, 'daily');
     assert.equal(entry?.tab, launched.tabId, `the book holds the tab Orca launched daily in, got: ${JSON.stringify(entry)}`);
     assert.equal(entry?.session, (await agentIn(box, launched.handle))?.orcaSessionId, `and the session Orca reports for it, got: ${JSON.stringify(entry)}`);

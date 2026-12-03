@@ -40,7 +40,7 @@ import {
   fakeAgy,
   launchesIn,
   MODEL,
-  NAMES_AGY,
+  RUNS_AGY,
   ok,
 } from './helpers/agy.js';
 import { BOT, entryIn, liveTab, made, retireTemp, setRoles, TASK } from './helpers/temp-roles.js';
@@ -93,7 +93,7 @@ async function assertMadeOnAgy(box, bots, calls, name, { model, effort } = {}) {
   assert.deepEqual(orcaCallsOf(calls, 'terminal create').map((call) => call.args), [], 'no tab is made with terminal create');
   assert.deepEqual(orcaCallsOf(calls, 'terminal send').filter((call) => orcaFlag(call, '--terminal') === launched.handle).map((call) => call.args), [], 'nothing is typed into the agy tab');
   const typed = orcaCallsOf(calls, 'terminal send').map((call) => orcaFlag(call, '--text') ?? '');
-  assert.deepEqual(typed.filter((text) => NAMES_AGY.test(text)), [], 'no word of an agy command is typed into any tab');
+  assert.deepEqual(typed.filter((text) => RUNS_AGY.test(text)), [], 'no word of an agy command is typed into any tab');
   return entry;
 }
 

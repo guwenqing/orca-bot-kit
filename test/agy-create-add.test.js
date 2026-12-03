@@ -44,6 +44,7 @@ import {
   launchesIn,
   MODEL,
   NAMES_AGY,
+  RUNS_AGY,
   ok,
   PROMPT,
 } from './helpers/agy.js';
@@ -102,13 +103,14 @@ describe('B1 init and bot create on agy', { concurrency: 4 }, () => {
 
     const launches = launchesIn(await box.orca.calls());
     assert.equal(launches.length, 1, `daily is started through one agent launch, got: ${JSON.stringify(launches.map((call) => call.args))}`);
-    const launch = assertAgyLaunch(launches[0], bots, 'bot-father');
-    const duty = daily.prompt ?? await readFile(path.resolve(botHomeOf(bots, 'bot-father'), daily.prompt_file), 'utf8');
-    assert.ok(launch.prompt.startsWith(String(duty).trim()), `the prompt is daily's start prompt, got: ${JSON.stringify(launch.prompt)}`);
+    // init writes daily with no start prompt (its duty is Bot Father's
+    // AGENTS.md), so there is no prompt to give Orca.
+    assert.equal(daily.prompt ?? daily.prompt_file, undefined, `the premise: init gives daily no start prompt, got: ${JSON.stringify(daily)}`);
+    assertAgyLaunch(launches[0], bots, 'bot-father', { prompt: false });
     const [launched] = await agentLaunches(box);
     assert.equal((await sessionIn(bots, 'bot-father', 'daily'))?.tab, launched.tabId, 'the book holds the tab Orca launched daily in');
     const typed = (await box.orca.terminals()).flatMap((terminal) => (terminal.typed ?? []).map((one) => one.text));
-    assert.deepEqual(typed.filter((text) => NAMES_AGY.test(text)), [], 'the kit types no word of an agy command into any tab');
+    assert.deepEqual(typed.filter((text) => RUNS_AGY.test(text)), [], 'the kit types no word of an agy command into any tab');
     await assertAgyNeverRan(agy);
   });
 

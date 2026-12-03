@@ -77,23 +77,28 @@ export function launchOf(call) {
   };
 }
 
-/** The flags a launch carries, with a model and an effort or without them, sorted as `orcaFlags` sorts them. */
-export const launchFlags = ({ model = false, effort = false } = {}) => [
-  '--agent', '--json', '--prompt', '--surface', '--worktree',
-  ...(model ? ['--model'] : []), ...(effort ? ['--effort'] : []),
+/**
+ * The flags a launch carries, with a model, an effort and a prompt or without
+ * them, sorted as `orcaFlags` sorts them. A session with no start prompt, such
+ * as Bot Father's daily as init writes it, is launched with no --prompt.
+ */
+export const launchFlags = ({ model = false, effort = false, prompt = true } = {}) => [
+  '--agent', '--json', '--surface', '--worktree',
+  ...(prompt ? ['--prompt'] : []), ...(model ? ['--model'] : []), ...(effort ? ['--effort'] : []),
 ].sort();
 
 /**
  * One launch of an agy session of `bot`: exactly the flags it should carry,
- * agent antigravity on a terminal surface, in the bot's home. Answers what it
- * was given.
+ * agent antigravity on a terminal surface, in the bot's home. `prompt: false`
+ * is a session with no start prompt, launched with no --prompt. Answers what
+ * it was given.
  */
-export function assertAgyLaunch(call, bots, bot, { model, effort } = {}) {
+export function assertAgyLaunch(call, bots, bot, { model, effort, prompt = true } = {}) {
   const launch = launchOf(call);
   assert.deepEqual(
     launch.flags,
-    launchFlags({ model: model !== undefined, effort: effort !== undefined }),
-    `the launch carries --agent, --surface, --worktree, --prompt and --json${model === undefined ? '' : ', --model'}${effort === undefined ? '' : ', --effort'}, and nothing else, got: ${JSON.stringify(call.args)}`,
+    launchFlags({ model: model !== undefined, effort: effort !== undefined, prompt }),
+    `the launch carries --agent, --surface, --worktree${prompt ? ', --prompt' : ''} and --json${model === undefined ? '' : ', --model'}${effort === undefined ? '' : ', --effort'}, and nothing else, got: ${JSON.stringify(call.args)}`,
   );
   assert.equal(launch.agent, ANTIGRAVITY, `got: ${JSON.stringify(call.args)}`);
   assert.equal(launch.surface, 'terminal', `got: ${JSON.stringify(call.args)}`);
@@ -141,8 +146,20 @@ export function assertPlainRefusal(result, what = 'this') {
   return said;
 }
 
-/** It names agy, by its command's name or by Antigravity. */
-export const NAMES_AGY = /\bagy\b|antigravity/i;
+/**
+ * It names agy, by its command's name or by Antigravity: agy as a word of its
+ * own, not inside another name such as a bot called agy-bot.
+ */
+export const NAMES_AGY = /(?<![\w-])agy(?![\w-])|antigravity/i;
+
+/**
+ * A typed line that runs agy or names Antigravity: agy as a command word, at
+ * the start, after a space, `;`, `&`, `|`, `(` or a backquote, bare or at the
+ * end of a path, and ending there. A name that only holds agy, such as the bot
+ * agy-bot, its folder bots/agy-bot/ or its address agy-bot.review, is no
+ * command.
+ */
+export const RUNS_AGY = /(?:^|[\s;&|(`])(?:[\w.~-]*\/)*agy(?=$|[\s;&|)`'"])|antigravity/i;
 
 /** Every `terminal send` so far, by tab id: what the kit typed into each tab. */
 export async function typedByTab(box) {
