@@ -24,11 +24,18 @@
 //       - The same, with the first `message check` in the agy tab after the
 //         report: it makes the mailbox, leaves the book holding that session,
 //         and launches nothing.
-//       - `agent list` refused, or answering no JSON, after a good launch:
-//         `up` leaves the book holding the launched tab (its exit code and
-//         words are the kit's choice). A second `up` with the list working
-//         again launches nothing, so there is one `agent launch` in all, and
-//         it writes the session Orca reports.
+//       - `agent list` refused, or answering no JSON, after a good launch,
+//         or `terminal list` refused after it (the launch answer's paneKey
+//         is `<tabId>:<leafId>`, so the tab is known without a list): `up`
+//         leaves the book holding the launched tab (its exit code and words
+//         are the kit's choice, but no stack trace). A second `up` with the
+//         list working again launches nothing, so there is one `agent
+//         launch` in all, and it writes the session Orca reports.
+//       - A mail check stays inside its time budget (twenty seconds for each
+//         Orca call, forty for the whole check, as message-check-retry.test.js
+//         gives them): with the agy session up and no session in the book,
+//         and `agent list` held back a minute, the first check in the agy
+//         tab ends well before the minute is out.
 //   B3  `obk pause` closes the agy session's tab through `terminal close
 //       --tab`. `obk unpause` and `obk restart` launch it again through
 //       `agent launch` with its start prompt, and their answer says that agy
@@ -314,7 +321,7 @@ async function upNotReported(box) {
  * with the list working again (`mended`), a second `up` that launches
  * nothing and writes the session Orca reports.
  */
-async function assertFailedReadKeepsTheTab(box, broken, mended, what) {
+async function assertFailedReadKeepsTheTab(box, broken, mended, what, failing = 'agent list') {
   const { agy, bots } = await agyBot(box);
   await box.orca.set(broken);
 
@@ -324,7 +331,7 @@ async function assertFailedReadKeepsTheTab(box, broken, mended, what) {
 
   const said = `${first.stdout}${first.stderr}`;
   assert.equal(launchesIn(firstCalls).length, 1, `${what}: the first up launches once, got:\n${said}`);
-  assert.ok(orcaCallsOf(firstCalls, 'agent list').length > 0, `the premise: the first up reads agent list after the launch, got: ${JSON.stringify(firstCalls.map((call) => call.args))}`);
+  assert.ok(orcaCallsOf(firstCalls, failing).length > 0, `the premise: the first up calls ${failing} after the launch, got: ${JSON.stringify(firstCalls.map((call) => call.args))}`);
   const [launched] = await agentLaunches(box);
   const entry = await sessionIn(bots, BOT, 'daily');
   assert.equal(entry?.tab, launched.tabId, `${what}: the book holds the tab Orca started, so a later up does not start a second agy, got: ${JSON.stringify(entry)}\nup said (exit ${first.code}):\n${said}`);
@@ -343,6 +350,12 @@ async function assertFailedReadKeepsTheTab(box, broken, mended, what) {
   assert.equal(now?.session, reported, `${what}: the second up writes the session Orca reports, got: ${JSON.stringify(now)}`);
   await assertAgyNeverRan(agy);
 }
+
+/** How long Orca holds back its answer to `agent list`: far past the kit's twenty seconds for a call and its forty for a check. */
+const HANG_MS = 60_000;
+
+/** The case's own limit: the kit's forty seconds, the setup, and a busy machine. */
+const CASE_MS = 150_000;
 
 describe('B2 the session Orca reports late, and a failed read after a launch', { concurrency: 4 }, () => {
   test('B2 an agent that reports after up: a second up, with the tab still live, writes the session Orca now reports into the book and launches nothing', async (t) => {
@@ -395,6 +408,37 @@ describe('B2 the session Orca reports late, and a failed read after a launch', {
       { garbage: null },
       'agent list with no JSON',
     );
+  });
+
+  test('B2 terminal list refused after a good launch: up leaves the book holding the launched tab; a second up with the list working launches nothing and writes the session', async (t) => {
+    const box = await createSandbox(t);
+    await assertFailedReadKeepsTheTab(
+      box,
+      { fail: { 'terminal list': { since: 'agent launch', code: 'runtime_error', message: 'the terminal list could not be read' } } },
+      { fail: {} },
+      'terminal list refused',
+      'terminal list',
+    );
+  });
+
+  test('B2 a check in the agy tab, with no session in the book and agent list held back a minute, ends within the check\'s budget', { timeout: CASE_MS }, async (t) => {
+    const box = await createSandbox(t);
+    const { agy, tab } = await upNotReported(box);
+    const lists = orcaCallsOf(await box.orca.calls(), 'agent list').length;
+    await box.orca.set({ hang: { command: 'agent list', ms: HANG_MS, from: lists } });
+    const from = await callCount(box);
+
+    const started = Date.now();
+    const ran = await box.run(['message', 'check', '--bots', 'bots'], { env: inAgyTab(box, tab) });
+    const took = Date.now() - started;
+
+    const said = `${ran.stdout}${ran.stderr}`;
+    const calls = await callsSince(box, from);
+    assert.ok(orcaCallsOf(calls, 'agent list').length > 0, `the premise: the check asked Orca for agent list, which is held back, got: ${JSON.stringify(calls.map((call) => call.args))}`);
+    assert.ok(took < HANG_MS, `the check ends within its budget, not when Orca's late answer comes, took ${took} ms (exit ${ran.code}):\n${said}`);
+    assert.ok(!/^\s+at /m.test(said), `a message, not a crash:\n${said}`);
+    assert.deepEqual(launchesIn(calls).map((call) => call.args), [], 'no agent launch');
+    await assertAgyNeverRan(agy);
   });
 });
 
