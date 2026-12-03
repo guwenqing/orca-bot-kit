@@ -1,0 +1,19 @@
+schema: assuredloop/1
+request: agy-through-orca
+tier: "1"
+status: open
+sources:
+  - file: 2026-12-03-owner-words.md
+    kind: owner-words
+    sha256: d02c5c11c4b0948de5381b4ff73c47d8f91eed0e8d23618f89a7f8581dd521d9
+    taken: 2026-12-03T03:35Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: b21e23769d41379846b33d3b554bc9b063fc6c1ef3989257ee9a3413aac4109b
+    title: A bot, a session or a temporary session can run on agy, and only Orca starts and runs it
+signoff: []
+decisions: []
+tasks: []
+bindings:
+  - { holder: agy-through-orca/R1, link: from, target: agy-through-orca/2026-12-03-owner-words.md, holder_sha256: b21e23769d41379846b33d3b554bc9b063fc6c1ef3989257ee9a3413aac4109b, target_sha256: d02c5c11c4b0948de5381b4ff73c47d8f91eed0e8d23618f89a7f8581dd521d9 }
