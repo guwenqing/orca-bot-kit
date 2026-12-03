@@ -34,7 +34,7 @@ import { writeKitFile } from './kit-files.js';
 import { readBook, takeLineTurn, TYPING_HELD, TYPING_WAIT_MS, updateBook } from './book.js';
 import { addSession, dropSession, NAME, readBot, tempRoles } from './bot.js';
 import { untrustedKitHooks } from './hook-trust.js';
-import { approvalRank, DEFAULT_APPROVAL, harnessOf, isShortPrompt, ownCli, piApprovalTrouble, promptFile, refuseApprovalArgs, set, shellWord, startPrompt, workDirOf } from './launch.js';
+import { approvalRank, DEFAULT_APPROVAL, defaultApproval, harnessOf, isShortPrompt, oneLevelTrouble, ownCli, promptFile, refuseApprovalArgs, set, shellWord, startPrompt, workDirOf } from './launch.js';
 import { findSession, sessionInTab } from './message.js';
 import { orca, screenRows, tabs } from './orca.js';
 import { piTrouble } from './pi.js';
@@ -82,16 +82,18 @@ export async function makeTemp(bots, { tab, ...given }) {
     throw new Error(`${name} would run on ${chosen.harness.value}, and Remote Control is a Claude Code setting. Leave --remote-control out of this temp make. Nothing was made.`);
   }
   const onPi = chosen.harness.value === 'pi';
-  // A blank --approval names no level, so on Pi it is judged as left out (the review of PR #651).
-  const asked = onPi && !set(given.approval) ? undefined : given.approval;
-  if (onPi) {
-    // Pi has one level, whatever the maker's is (the owner, #547).
-    const trouble = piApprovalTrouble(asked, name);
+  // Pi and agy have one level each, whatever the maker's is (the owner, #547;
+  // Orca's own launch of agy, #870).
+  const oneLevel = defaultApproval(chosen.harness.value) === 'dangerously-skip';
+  // A blank --approval names no level, so on Pi or agy it is judged as left out (the review of PR #651).
+  const asked = oneLevel && !set(given.approval) ? undefined : given.approval;
+  if (oneLevel) {
+    const trouble = oneLevelTrouble(chosen.harness.value, asked, name);
     if (trouble !== undefined) throw new Error(`${trouble} Nothing was made.`);
     settings.approval = 'dangerously-skip';
     if (asked === undefined) chosen.approval = { value: 'dangerously-skip', from: 'harness' };
   }
-  refuseWiderApproval(bots, caller, bot, maker, asked ?? (onPi ? settings.approval : undefined), onPi && asked === undefined ? name : undefined);
+  refuseWiderApproval(bots, caller, bot, maker, asked ?? (oneLevel ? settings.approval : undefined), oneLevel && asked === undefined ? { name, harness: chosen.harness.value } : undefined);
   refuseApprovalArgs(chosen.harness.value, given.extra_args);
   // Asked before anything is written, so a Pi that cannot start one makes nothing (#578).
   if (onPi) {
@@ -222,10 +224,11 @@ function settingsFor(bot, maker, option, given) {
 /**
  * Refuse an approval wider than the widest of the maker's own and the bot's
  * `temp_approval`, which only the user's yes through `permission approval
- * --temps` widens (ADR 0051). `onPi` names a Pi session that was given no
- * level: Pi's one level is what is judged then (#648).
+ * --temps` widens (ADR 0051). `oneLevel` names a session on Pi or agy that
+ * was given no level, `{ name, harness }`: that harness's one level is what is
+ * judged then (#648, #870).
  */
-function refuseWiderApproval(bots, caller, bot, maker, asked, onPi) {
+function refuseWiderApproval(bots, caller, bot, maker, asked, oneLevel) {
   if (asked === undefined) return;
   // A blank level is the kit's default at launch (ADR 0015), so it is judged as that.
   const effective = (given) => (given === undefined || given === null || String(given).trim() === '' ? DEFAULT_APPROVAL : given);
@@ -233,7 +236,8 @@ function refuseWiderApproval(bots, caller, bot, maker, asked, onPi) {
   const own = effective(maker?.approval);
   const widest = approvalRank(bot.temp_approval) > approvalRank(own) ? bot.temp_approval : own;
   if (approvalRank(level) <= approvalRank(widest)) return;
-  const what = onPi === undefined ? `--approval ${level}` : `${onPi} would run on Pi, and every Pi session runs as ${level}, which`;
+  const on = oneLevel?.harness === 'pi' ? 'Pi' : oneLevel?.harness;
+  const what = oneLevel === undefined ? `--approval ${level}` : `${oneLevel.name} would run on ${on}, and every ${on} session runs as ${level}, which`;
   throw new Error(`${what} is wider than ${caller.session}'s own approval, ${own}${widest === own ? '' : `, and than ${caller.bot}'s temp_approval, ${widest}`}, and a session does not widen another's approval. The user allows it for ${caller.bot}'s temporary sessions with  ${shellWord(ownCli())} permission approval --bots ${shellWord(bots)} --bot ${caller.bot} --temps --approval ${level}. Nothing was made.`);
 }
 

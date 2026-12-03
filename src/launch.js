@@ -48,6 +48,17 @@ export const bypassFlags = (harness) => APPROVAL[harness]['dangerously-skip'];
 
 export const HARNESSES = Object.keys(APPROVAL);
 
+/**
+ * Antigravity CLI. The kit never runs it, reads or writes nothing of its own,
+ * and types no line into its tab: Orca starts and runs every agy session, and
+ * the kit only asks Orca, through Orca's public command line (the owner,
+ * #870). So it is not one of the harnesses above, which the kit launches.
+ */
+export const AGY = 'agy';
+
+/** Every harness a session may name: the ones the kit launches, and agy. */
+export const ALL_HARNESSES = [...HARNESSES, AGY];
+
 /** How wide a level is: `ask` is narrower than `auto`, and `auto` than `dangerously-skip`. */
 export const approvalRank = (level) => ['ask', 'auto', 'dangerously-skip'].indexOf(level);
 
@@ -216,7 +227,7 @@ function sureWords(text) {
 export const DEFAULT_APPROVAL = 'auto';
 
 /** The level a session on `harness` is written with when it names none: Pi has only one (#547). */
-export const defaultApproval = (harness) => (harness === 'pi' ? 'dangerously-skip' : DEFAULT_APPROVAL);
+export const defaultApproval = (harness) => (harness === 'pi' || harness === AGY ? 'dangerously-skip' : DEFAULT_APPROVAL);
 
 /**
  * Why a level is refused on Pi, or undefined when it is taken there. The
@@ -226,6 +237,20 @@ export function piApprovalTrouble(level, who = 'this session') {
   if (!set(level) || level === 'dangerously-skip') return undefined;
   return `${who} runs on Pi and is set to approval ${level}. Pi has no approval prompt and no permission rules, so every Pi session runs as dangerously-skip (the owner's decision, #547); auto and ask are refused on Pi. Set it to dangerously-skip, or run the session on claude or codex.`;
 }
+
+/**
+ * Why a level is refused on agy, or undefined when it is taken there. Orca
+ * starts every agy session with --dangerously-skip-permissions (seen live,
+ * Orca 1.4.287), and the kit cannot ask it for another level (#870).
+ */
+export function agyApprovalTrouble(level, who = 'this session') {
+  if (!set(level) || level === 'dangerously-skip') return undefined;
+  return `${who} runs on agy and is set to approval ${level}. Orca starts every agy session with --dangerously-skip-permissions, and the kit cannot ask Orca for another level, so every agy session runs as dangerously-skip (#870); auto and ask are refused on agy. Set it to dangerously-skip, or run the session on claude or codex.`;
+}
+
+/** Why a level is refused on a harness with one level, Pi or agy, or undefined. */
+export const oneLevelTrouble = (harness, level, who) => (harness === 'pi' ? piApprovalTrouble(level, who)
+  : harness === AGY ? agyApprovalTrouble(level, who) : undefined);
 
 /** A setting the user left out. An empty string is one too: it means the harness's own. */
 export const set = (value) => value !== undefined && value !== null && String(value).trim() !== '';
@@ -414,8 +439,8 @@ export function sessionTrouble(session, harness, home) {
       return `${where(session)} has its prompt in ${session.prompt_file}, and that file cannot be read (${error.code}): ${promptFile(session, home)}. Write it, or point the session at the file you meant.`;
     }
   }
-  if (!HARNESSES.includes(harness)) {
-    return `${where(session)} runs on ${harness}, and the harnesses are ${HARNESSES.join(' and ')}.`;
+  if (!ALL_HARNESSES.includes(harness)) {
+    return `${where(session)} runs on ${harness}, and the harnesses are ${ALL_HARNESSES.join(' and ')}.`;
   }
   // Remote Control is Claude Code's alone (ADR 0058), and it takes on or off:
   // YAML 1.2 reads both as text, and a `true` or `yes` is not taken as either.
@@ -427,6 +452,22 @@ export function sessionTrouble(session, harness, home) {
   }
   if (set(session.approval) && !APPROVALS.includes(session.approval)) {
     return `${where(session)} is set to approval ${session.approval}, and the levels are ${APPROVALS.join(', ')}.`;
+  }
+  if (harness === AGY) {
+    const trouble = agyApprovalTrouble(session.approval, where(session));
+    if (trouble !== undefined) return trouble;
+    // Orca's `agent launch` takes an agent, a model, an effort and a prompt,
+    // and nothing else for agy, and the kit types no launch line of its own
+    // into an agy tab (#870).
+    if (set(session.context)) {
+      return `${where(session)} sets a context of ${session.context} on agy. The kit asks Orca to start an agy session, and Orca takes no context setting for agy. Leave the context out.`;
+    }
+    if (Array.isArray(session.extra_args) ? session.extra_args.some(set) : set(session.extra_args)) {
+      return `${where(session)} runs on agy and has extra launch arguments. The kit asks Orca to start an agy session and types no launch line, and Orca takes no extra arguments for agy. Leave the extra arguments out.`;
+    }
+    if (set(session.effort) && !set(session.model)) {
+      return `${where(session)} sets an effort of ${session.effort} on agy with no model, and Orca takes an effort for agy only with a model. Give the session a model too, or leave the effort out.`;
+    }
   }
   if (harness === 'pi') {
     const trouble = piApprovalTrouble(session.approval, where(session));

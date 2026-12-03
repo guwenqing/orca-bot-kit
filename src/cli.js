@@ -18,7 +18,7 @@ import { addCommand, groomCommand, grooming, upCommand } from './groom.js';
 import { checkHealth, olderRules, orcaSettingFindings } from './health.js';
 import { initBots } from './init.js';
 import { nameSession } from './name.js';
-import { APPROVALS, harnessOf, HARNESSES, ownCli, refuseApprovalArgs, REMOTE_CONTROL_LOST, shellWord, workDirOf } from './launch.js';
+import { ALL_HARNESSES, APPROVALS, harnessOf, HARNESSES, ownCli, refuseApprovalArgs, REMOTE_CONTROL_LOST, shellWord, workDirOf } from './launch.js';
 import { unreadSettingsWords } from './memory.js';
 import { checkMail, lookUp, noMailboxYet, sendMessage, sessionInTab } from './message.js';
 import { orcaCli, orcaTrouble, RELOAD_LINE, TERMINAL_ENV } from './orca.js';
@@ -63,16 +63,16 @@ function wrapped(text, width = 76) {
 const USAGE = `obk — Orca Bot Kit.
 
 Usage:
-  obk init --bots <path> --harness claude|codex|pi
+  obk init --bots <path> --harness claude|codex|pi|agy
                             Create your bots folder: a git repo holding your
                             bots' configuration, with Bot Father in it, and
                             open Bot Father in Orca.
-  obk bot create --bots <path> --name <bot> --harness claude|codex|pi
+  obk bot create --bots <path> --name <bot> --harness claude|codex|pi|agy
                  [--charter <text>]
                             Write a new bot in your bots folder. Nothing is
                             opened in Orca until you run obk up.
   obk session add --bots <path> --bot <bot> --name <session>
-                  [--harness claude|codex|pi] [--model <m>] [--effort <e>]
+                  [--harness claude|codex|pi|agy] [--model <m>] [--effort <e>]
                   [--context <c>] [--remote-control on|off]
                   [--prompt <text> | --prompt-file <path>] [--work-dir <path>]
                   [--extra-arg=<arg>]
@@ -115,7 +115,7 @@ Usage:
                             the bot's temporary sessions may be made at. A
                             running session takes it when it next starts.
   obk session change --bots <path> --bot <bot> --session <session>
-                  [--harness claude|codex|pi]
+                  [--harness claude|codex|pi|agy]
                   [--model <m>] [--effort <e>] [--context <c>]
                   [--remote-control on|off]
                   [--prompt <text> | --prompt-file <path>] [--work-dir <path>]
@@ -150,7 +150,7 @@ Usage:
                             moves the folder only once Orca no longer lists
                             the project.
   obk temp make --bots <path> --name <session> [--role <role>[:<option>]]
-                (--prompt <text> | --prompt-file <path>) [--harness claude|codex|pi]
+                (--prompt <text> | --prompt-file <path>) [--harness claude|codex|pi|agy]
                 [--model <m>] [--effort <e>] [--context <c>]
                 [--approval ${APPROVALS.join('|')}] [--remote-control on|off]
                 [--extra-arg=<arg>]...
@@ -386,7 +386,7 @@ const NEEDED = {
   repo: '--repo <url>: the repository to clone it from',
   ref: '--ref <ref>: the branch, tag or commit to pin it at',
   path: '--path <subfolder>: where the skills sit inside that repository',
-  harness: `--harness ${HARNESSES.join('|')}: which harness it runs on`,
+  harness: `--harness ${ALL_HARNESSES.join('|')}: which harness it runs on`,
   to: '--to <bot>/<session>: which session to write to',
   from: '--from <bot>/<session>: which session is writing',
   subject: '--subject <text>: what the message is about',
@@ -506,8 +506,8 @@ async function run(argv) {
       throw new Error(`${command} needs ${NEEDED[flag]}.`);
     }
   }
-  if (values.harness !== undefined && !HARNESSES.includes(values.harness)) {
-    throw new Error(`--harness is ${HARNESSES.join(' or ')}, and got: ${values.harness}`);
+  if (values.harness !== undefined && !ALL_HARNESSES.includes(values.harness)) {
+    throw new Error(`--harness is ${ALL_HARNESSES.join(' or ')}, and got: ${values.harness}`);
   }
 
   // The send hook is quiet whatever it is given, a bots folder that is not
@@ -1781,7 +1781,7 @@ function rosterLines(roster, bots) {
   }
 
   lines.push(roster.length === 0
-    ? `No bots yet. Make one:  ${shellWord(ownCli())} bot create --bots ${shellWord(bots)} --name <name> --harness claude|codex|pi`
+    ? `No bots yet. Make one:  ${shellWord(ownCli())} bot create --bots ${shellWord(bots)} --name <name> --harness claude|codex|pi|agy`
     : `${roster.length} bot${roster.length === 1 ? '' : 's'}. Your bots folder: ${bots}`);
   return lines;
 }

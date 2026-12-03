@@ -13,7 +13,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { isSeq, parse, parseDocument, stringify } from 'yaml';
 
 import { takeBotTurn } from './book.js';
-import { defaultApproval, HARNESSES, harnessOf, ownCli, refuseApprovalArgs, sessionTrouble, set, shellWord, workDirOf } from './launch.js';
+import { ALL_HARNESSES, defaultApproval, harnessOf, ownCli, refuseApprovalArgs, sessionTrouble, set, shellWord, workDirOf } from './launch.js';
 
 /** Where the bots live inside the user's bots folder. */
 export const botsDir = (bots) => path.join(bots, 'bots');
@@ -188,8 +188,8 @@ export function createBot(bots, { name, harness, charter, allow = [] }) {
   if (!NAME.test(name)) {
     throw new Error(`${name} cannot be a bot's name: a name is lower-case letters, digits and single hyphens, such as api-bot.`);
   }
-  if (!HARNESSES.includes(harness)) {
-    throw new Error(`--harness is ${HARNESSES.join(' or ')}, and got: ${harness}`);
+  if (!ALL_HARNESSES.includes(harness)) {
+    throw new Error(`--harness is ${ALL_HARNESSES.join(' or ')}, and got: ${harness}`);
   }
 
   requireBotsFolder(bots);
@@ -382,8 +382,9 @@ export function changeSession(bots, bot, name, settings) {
     // A session with no approval runs at its harness's default, auto on claude
     // and codex, and dangerously-skip on Pi: a move to Pi would widen it with
     // nobody asked (ADR 0051, #589).
-    if (moved?.to === 'pi' && !set(session.approval) && defaultApproval(from) !== 'dangerously-skip') {
-      throw new Error(`${bot}'s session ${name} has no approval in bot.yaml, so on ${from} it runs at ${defaultApproval(from)}. Every Pi session runs as dangerously-skip, and session change widens no approval. After the user's yes, Bot Father sets it with ${shellWord(ownCli())} permission approval --bots ${shellWord(bots)} --bot ${bot} --session ${name} --approval dangerously-skip; then the session can move to Pi. Nothing was changed.`);
+    if (moved !== undefined && defaultApproval(moved.to) === 'dangerously-skip' && !set(session.approval) && defaultApproval(from) !== 'dangerously-skip') {
+      const on = moved.to === 'pi' ? 'Pi' : moved.to;
+      throw new Error(`${bot}'s session ${name} has no approval in bot.yaml, so on ${from} it runs at ${defaultApproval(from)}. Every ${on} session runs as dangerously-skip, and session change widens no approval. After the user's yes, Bot Father sets it with ${shellWord(ownCli())} permission approval --bots ${shellWord(bots)} --bot ${bot} --session ${name} --approval dangerously-skip; then the session can move to ${on}. Nothing was changed.`);
     }
     // Judged on the session as it is written, which is the whole session, so a
     // change another command made in between cannot be combined with this one.
@@ -735,8 +736,8 @@ function readRole(home, file, name, written) {
     for (const key of Object.keys(option).filter((one) => !OPTION_FIELDS.includes(one))) {
       say(`has an option ${option.name} with a setting the kit does not know, ${key}, so nothing reads it and a session made in ${called} would not get it. An option can set ${OPTION_FIELDS.join(', ')}.`);
     }
-    if (option.harness !== undefined && option.harness !== null && !HARNESSES.includes(option.harness)) {
-      say(`has an option ${option.name} that runs on ${option.harness}, and the harnesses are ${HARNESSES.join(' and ')}.`);
+    if (option.harness !== undefined && option.harness !== null && !ALL_HARNESSES.includes(option.harness)) {
+      say(`has an option ${option.name} that runs on ${option.harness}, and the harnesses are ${ALL_HARNESSES.join(' and ')}.`);
     }
   });
   if (role.cap !== undefined && !(Number.isInteger(role.cap) && role.cap > 0)) {
