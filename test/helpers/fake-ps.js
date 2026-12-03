@@ -237,6 +237,17 @@
 // the kit starts `ps`, `lsof` and `kill` as its own children. So a table can
 // list the retire itself, in a work dir, under the process that started it.
 //
+// The read of one pid, `-o pid=,ppid=,tpgid=,comm= -p <pid>`, answers for
+// the rows of the table too, after the tabs' processes (#870: the kit tells
+// agy by its executable before it signals a process). `comm` is the row's own
+// `comm` when the test gives one, and otherwise the first word of its
+// command. macOS prints the executable path there, spaces included, with no
+// arguments, so a test whose command has a path with a space gives `comm`.
+// A `commandOnTerm` takes the row's own `comm` away (helpers/fake-kill.js),
+// so from then on `comm` is the first word of the new command. `tpgid` is 0:
+// the table's processes have no terminal here. Worked out, not seen live: no
+// probe read a table process this way.
+//
 // It answers a fourth question (#755): when one process started. Claude Code
 // writes that time into its registry entry as `procStart`, and health compares
 // it with the live process's, so an entry left by an older process that had
@@ -970,6 +981,15 @@ export function runPs() {
       process.stdout.write(`${column(found.pid)} ${column(found.ppid)} ${column(found.tpgid)} ${found.comm}\n`);
       process.exit(0);
     }
+  }
+
+  // A row of the table (see the top): its executable, as `comm`.
+  const row = read ? tableOf(state).find((one) => one.pid === pid) : undefined;
+  if (row !== undefined) {
+    const column = (value) => String(value).padStart(5);
+    const comm = row.entry.comm ?? row.command.split(' ')[0];
+    process.stdout.write(`${column(row.pid)} ${column(row.ppid)} ${column(0)} ${comm}\n`);
+    process.exit(0);
   }
 
   // A pid that is not there: nothing on stdout or stderr, and exit 1, as the

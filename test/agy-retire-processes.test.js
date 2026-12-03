@@ -13,6 +13,15 @@
 //       work dir is stopped as before. The control: with only the ordinary
 //       process left, the answer says nothing of an agy session Orca did not
 //       end.
+//       Two more cases from the review of PR #875: an agy run by a path with
+//       a space in a folder name, as ps shows it with no quotes, gets no
+//       signal and is named in the same way. A process that ignores TERM and
+//       reads as agy after it (a shell that turns into agy) gets no signal
+//       after a read shows it as agy, so no KILL, and is named in the same
+//       way. The first TERM, sent while it was not yet agy, is not judged.
+//       And a control: an ordinary process whose last argument ends in /agy
+//       (`node server.js --cache /tmp/agy`) is still stopped, and no agy line
+//       is said for it, while the plain agy beside it gets no signal.
 //   B9  In every run here, the fake `agy` first on the sandbox's PATH is
 //       never called. A process in the fake process table whose command is
 //       agy is a line of the table, not a run of agy.
@@ -25,7 +34,10 @@
 // table is `processes` in the fake Orca's state.json, and the fake kill
 // writes each call down, takes a signalled process off the table, and
 // signals nothing. The pids are made up, from 56001 up. Nothing here signals
-// or reads a real process.
+// or reads a real process. The fake ps answers the read of one pid
+// (`-o pid=,ppid=,tpgid=,comm= -p <pid>`) for a row of the table with its
+// `comm`, the executable as macOS prints it: the row's own `comm` where a
+// test gives one, and otherwise the first word of its command.
 //
 // Every run is in the sandbox (helpers/cli.js): its own HOME, a fake Orca, and
 // a fake `agy` that records any call. Nothing here runs agy, reaches the real
@@ -85,13 +97,19 @@ async function assertAgyLeftAlone(box, result, what) {
   assert.ok(!(await alive(box)).includes(ORDINARY), `${what}: the ordinary process is gone`);
   for (const pid of [AGY_BARE, AGY_BY_PATH]) {
     assert.deepEqual(reaching(calls, pid), [], `${what}: the kit sends no signal to agy (${pid}), got kills: ${JSON.stringify(calls)}`);
-    assert.ok((await alive(box)).includes(pid), `${what}: agy (${pid}) is still alive`);
-    const lines = linesOf(result).filter((line) => line.includes(String(pid)));
-    assert.ok(
-      lines.some((line) => /(?<![\w-])agy(?![\w-])/i.test(line) && /\bOrca\b/.test(line)),
-      `${what}: a line names agy's pid ${pid} and says Orca did not end that agy session, got:\n${said}`,
-    );
+    await assertAliveAndNamed(box, result, pid, what);
   }
+}
+
+/** agy `pid` is still alive, and a line of the answer names its pid, agy and Orca. */
+async function assertAliveAndNamed(box, result, pid, what) {
+  const said = `${result.stdout}${result.stderr}`;
+  assert.ok((await alive(box)).includes(pid), `${what}: agy (${pid}) is still alive`);
+  const lines = linesOf(result).filter((line) => line.includes(String(pid)));
+  assert.ok(
+    lines.some((line) => /(?<![\w-])agy(?![\w-])/i.test(line) && /\bOrca\b/.test(line)),
+    `${what}: a line names agy's pid ${pid} and says Orca did not end that agy session, got:\n${said}`,
+  );
 }
 
 /** The control: the ordinary process is stopped, and no line speaks of an agy session Orca did not end. */
@@ -177,6 +195,62 @@ describe('B4 an agy process left in the work dir after a retire', { concurrency:
     const result = await retireTemp(box, planner, ['--name', 'scout']);
 
     await assertOnlyOrdinaryStopped(box, result, 'obk temp retire');
+    await assertAgyNeverRan(agy);
+  });
+
+  test('B4 retire of an agy session sends no signal to an agy run by a path with a space in a folder name, which stays alive, and names its pid and says Orca did not end it', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, work } = await agyFleet(box);
+    const spaced = path.join(box.root, 'tools with spaces', 'agy');
+    await box.orca.set({ processes: [{ pid: AGY_BARE, ppid: 1, pgid: AGY_BARE, cwd: work, command: spaced, comm: spaced }] });
+
+    const result = await box.run(['retire', '--bots', 'bots', '--bot', BOT, '--session', 'dev']);
+
+    const said = `${result.stdout}${result.stderr}`;
+    assert.equal(result.code, 0, `obk retire should have worked:\n${said}`);
+    const calls = await kills(box);
+    assert.deepEqual(reaching(calls, AGY_BARE), [], `the kit sends no signal to agy at ${spaced} (${AGY_BARE}), got kills: ${JSON.stringify(calls)}\n${said}`);
+    await assertAliveAndNamed(box, result, AGY_BARE, 'obk retire');
+    await assertAgyNeverRan(agy);
+  });
+
+  test('B4 retire of an agy session sends no KILL to a process that ignores TERM and reads as agy after it; it stays alive, and its pid is named with Orca and agy', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, work } = await agyFleet(box);
+    // Its comm is the shell's, /bin/sh, until the TERM; then it reads as agy, comm and command.
+    await box.orca.set({ processes: [{ pid: ORDINARY, ppid: 1, pgid: ORDINARY, cwd: work, command: 'sh wrapper.sh', comm: '/bin/sh', ignoresTerm: true, commandOnTerm: 'agy' }] });
+
+    const result = await box.run(['retire', '--bots', 'bots', '--bot', BOT, '--session', 'dev']);
+
+    const said = `${result.stdout}${result.stderr}`;
+    assert.equal(result.code, 0, `obk retire should have worked:\n${said}`);
+    const calls = reaching(await kills(box), ORDINARY);
+    // The first TERM, sent while it read as a shell, is not judged; after it, it reads as agy.
+    assert.deepEqual(calls.filter((args) => args[1] !== 'TERM'), [], `no KILL once a read shows it as agy, got: ${JSON.stringify(calls)}\n${said}`);
+    assert.ok(calls.length <= 1, `no signal after the first TERM, got: ${JSON.stringify(calls)}\n${said}`);
+    await assertAliveAndNamed(box, result, ORDINARY, 'obk retire');
+    await assertAgyNeverRan(agy);
+  });
+
+  test('B4 the control: retire of an agy session stops an ordinary process whose last argument ends in /agy, says no agy line for it, and sends no signal to the plain agy beside it', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, work } = await agyFleet(box);
+    const NODE = 56004;
+    await box.orca.set({ processes: [
+      { pid: AGY_BARE, ppid: 1, pgid: AGY_BARE, cwd: work, command: 'agy', comm: 'agy' },
+      { pid: NODE, ppid: 1, pgid: NODE, cwd: work, command: 'node server.js --cache /tmp/agy', comm: 'node' },
+    ] });
+
+    const result = await box.run(['retire', '--bots', 'bots', '--bot', BOT, '--session', 'dev']);
+
+    const said = `${result.stdout}${result.stderr}`;
+    assert.equal(result.code, 0, `obk retire should have worked:\n${said}`);
+    const calls = await kills(box);
+    assert.ok(reaching(calls, NODE).some((args) => args[1] === 'TERM'), `TERM reaches the node process, got kills: ${JSON.stringify(calls)}\n${said}`);
+    assert.ok(!(await alive(box)).includes(NODE), `the node process is gone:\n${said}`);
+    assert.deepEqual(linesOf(result).filter((line) => line.includes(String(NODE)) && /\bOrca\b/.test(line)), [], `no line says Orca did not end the node process, got:\n${said}`);
+    assert.deepEqual(reaching(calls, AGY_BARE), [], `the plain agy beside it gets no signal, got kills: ${JSON.stringify(calls)}`);
+    await assertAliveAndNamed(box, result, AGY_BARE, 'obk retire');
     await assertAgyNeverRan(agy);
   });
 });
