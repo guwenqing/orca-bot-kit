@@ -157,13 +157,13 @@ function after(elements, flag) {
   return at < 0 ? undefined : elements[at + 1];
 }
 
-/** What a harness expression says, in this file: 'claude', 'codex', 'pi', or undefined when it could be any. */
+/** What a harness expression says, in this file: 'claude', 'codex', 'pi', 'agy', or undefined when it could be any. */
 function harnessOf(code, expression) {
-  const literal = /^'(claude|codex|pi)'$/.exec(expression ?? '');
+  const literal = /^'(claude|codex|pi|agy)'$/.exec(expression ?? '');
   if (literal !== null) return literal[1];
   const field = /^([A-Z_][A-Z0-9_]*)\.harness$/.exec(expression ?? '');
   if (field !== null) {
-    const object = new RegExp(`const ${field[1]} = \\{[^}]*?\\bharness: '(claude|codex|pi)'`).exec(code);
+    const object = new RegExp(`const ${field[1]} = \\{[^}]*?\\bharness: '(claude|codex|pi|agy)'`).exec(code);
     if (object !== null) return object[1];
   }
   return undefined;
@@ -185,7 +185,7 @@ function untrustedCodexIn(source, file) {
     if (own !== undefined) harness = harnessOf(code, own);
     else if (bot === "'bot-father'") harness = 'claude';
     else if (bots.has(bot)) harness = harnessOf(code, bots.get(bot));
-    if (harness === 'claude' || harness === 'pi') continue;
+    if (harness === 'claude' || harness === 'pi' || harness === 'agy') continue;
     const session = after(elements, '--name');
     if (text.includes('codexTrustArgs(')) {
       trouble.push(...formsAgainst(text, file, 'bot', bot, `a session add for ${bot} ${session}`));
@@ -195,7 +195,7 @@ function untrustedCodexIn(source, file) {
   }
   for (const { elements, text } of callsOf(code, 'temp', 'make')) {
     const own = after(elements, '--harness');
-    if (own === undefined || ['claude', 'pi'].includes(harnessOf(code, own))) continue;
+    if (own === undefined || ['claude', 'pi', 'agy'].includes(harnessOf(code, own))) continue;
     const name = after(elements, '--name');
     if (text.includes('codexTrustArgs(')) {
       trouble.push(...formsAgainst(text, file, 'make', name, `a temp make of ${name}`));
@@ -289,6 +289,23 @@ test('a Pi session is not a Codex one: its session add passes without the trust 
     'a session add for CODEX \'daily\', a Codex session, passes no codexTrustArgs(…)',
     'a session add for PI \'switched\', a Codex session, passes no codexTrustArgs(…)',
   ], 'the Pi sessions pass, by the bot\'s literal, by its object and by their own --harness; the Codex ones are still named');
+});
+
+test('an agy session is not a Codex one: its session add and temp make pass without the trust args, by a literal and by an object (#870)', () => {
+  const agy = "const AGY_BOT = {\n  name: 'x-agy',\n  harness: 'agy',\n};\n"
+    + "obkJson(['bot', 'create', '--bots', bots, '--name', BOT, '--harness', 'agy']);\n"
+    + "obkJson(['bot', 'create', '--bots', bots, '--name', AGY_BOT.name, '--harness', AGY_BOT.harness]);\n"
+    + "obkJson(['bot', 'create', '--bots', bots, '--name', SOME, '--harness', HARNESS]);\n"
+    + "obkJson(['session', 'add', '--bots', bots, '--bot', BOT, '--name', SESSION, '--model', MODEL]);\n"
+    + "obkJson(['session', 'add', '--bots', bots, '--bot', AGY_BOT.name, '--name', 'daily']);\n"
+    + "obkJson(['session', 'add', '--bots', bots, '--bot', SOME, '--name', 'other', '--harness', 'agy']);\n"
+    + "obkJson(['session', 'add', '--bots', bots, '--bot', SOME, '--name', 'daily']);\n"
+    + "obkJson(['session', 'add', '--bots', bots, '--bot', BOT, '--name', 'switched', '--harness', 'codex']);\n"
+    + "obkJson(['temp', 'make', '--bots', bots, '--name', 'agy-temp', '--harness', 'agy']);\n";
+  assert.deepEqual(untrustedCodexIn(agy, 'agy-cases.test.js'), [
+    'a session add for SOME \'daily\', which could be a Codex session, passes no codexTrustArgs(…)',
+    'a session add for BOT \'switched\', a Codex session, passes no codexTrustArgs(…)',
+  ], 'the agy sessions pass, by the bot\'s literal, by its object and by their own --harness; a bot of unknown harness and a Codex session are still named');
 });
 
 test('hooks: false is taken for the one call named for it, and named anywhere else', () => {

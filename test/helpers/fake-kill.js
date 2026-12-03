@@ -53,7 +53,10 @@
 //                      start time. With `ignoresTerm` it runs on as that user
 //   commandOnTerm      a command line: on TERM the process takes it, as a
 //                      program that renames itself, and keeps its pid and
-//                      start time. With `ignoresTerm` it runs on under it
+//                      start time. With `ignoresTerm` it runs on under it.
+//                      Its own `comm`, if the entry gave one, goes, so the
+//                      fake ps's read of one pid gives the first word of the
+//                      new command (#870)
 //
 // A process that leaves the table leaves its children to pid 1, as the
 // system does: their parent pid becomes 1. The fake ps can end a process too,
@@ -159,7 +162,10 @@ export function runKill() {
   const reused = [];
   for (const row of allowed) {
     const { entry } = row;
-    if (args[1] === 'TERM' && entry.commandOnTerm !== undefined) entry.command = entry.commandOnTerm;
+    if (args[1] === 'TERM' && entry.commandOnTerm !== undefined) {
+      entry.command = entry.commandOnTerm;
+      delete entry.comm;
+    }
     if (args[1] === 'TERM' && entry.uidOnTerm !== undefined) entry.uid = entry.uidOnTerm;
     if (entry.unkillable === true || row.stat.startsWith('Z')) continue;
     if (args[1] === 'KILL') {

@@ -27,7 +27,7 @@ import { botDir, botNames, botsDir, readBot, tempRoles, unknownKeys } from './bo
 import { hasConversation, transcriptsIn } from './conversations.js';
 import { cutsTrouble } from './cuts.js';
 import { hookTrouble } from './hooks.js';
-import { APPROVALS, bypassFlags, claudeTextFolder, harnessOf, HARNESSES, isAddressOf, lostToOwnSettings, ownCli, promptFile, REMOTE_CONTROL, remoteControlOf, sessionTrouble, set, setsRemoteControl, setsSettings, SHELL_ENV, shellWord, workDirOf } from './launch.js';
+import { AGY, APPROVALS, bypassFlags, claudeTextFolder, harnessOf, HARNESSES, isAddressOf, lostToOwnSettings, ownCli, promptFile, REMOTE_CONTROL, remoteControlOf, sessionTrouble, set, setsRemoteControl, setsSettings, SHELL_ENV, shellWord, workDirOf } from './launch.js';
 import { memoryFolderFor, sharedNotes, unreadSettingsWords } from './memory.js';
 import { claudeProfileHomes, frontOfTab, startOfProcess, mailIn, orcaDefaultArgs, orcaTrouble, projects, RUN_GONE_WHY, runMissing, tabs, tabToTypeInto, wordsOfProcess } from './orca.js';
 import { permissionsTrouble } from './permissions.js';
@@ -488,6 +488,12 @@ function runningOn(bots, home, bot, book, handles, sessions) {
       continue;
     }
     const harness = harnessOf(session, bot.harness);
+    // Orca starts an agy session with its own line, and the kit reads nothing
+    // of agy's: no record, no settings, no launch line to compare (#870).
+    if (harness === AGY) {
+      sessions.push({ bot: bot.name, session: session.name, harness, running: 'unknown', conversation: typeof entry.session === 'string' ? entry.session : null, settings: {}, rules: { state: rulesState(entry, stamp) } });
+      continue;
+    }
     const running = runs(front, harness) ? 'yes' : 'unknown';
     const conversation = typeof entry.session === 'string' ? entry.session : null;
     const file = recordOf(harness, conversation);

@@ -439,6 +439,28 @@ test('the fake ps reads one pid and does nothing else', async (t) => {
   assert.equal((await box.ps.calls()).length, 5, 'and every call is on the record, the refused ones too');
 });
 
+test('the fake ps reads one pid of the process table too: comm is the row\'s own, or the first word of its command, and after a commandOnTerm the first word of the new one', async (t) => {
+  // #870: the kit tells agy by its executable, the `comm` macOS prints with no
+  // arguments and spaces kept, before it signals a process of the table.
+  const box = await createSandbox(t);
+  const spaced = path.join(box.root, 'tools with spaces', 'agy');
+  await box.orca.set({ processes: [
+    { pid: 56011, ppid: 1, pgid: 56011, command: 'agy' },
+    { pid: 56012, ppid: 1, pgid: 56012, command: spaced, comm: spaced },
+    { pid: 56013, ppid: 56011, pgid: 56013, command: 'sh wrapper.sh', comm: '/bin/sh', ignoresTerm: true, commandOnTerm: 'agy' },
+    { pid: 56014, ppid: 1, pgid: 56014, command: 'node server.js --cache /tmp/agy' },
+  ] });
+
+  assert.deepEqual(psLine(ps(box, 56011)), { pid: 56011, ppid: 1, tpgid: 0, comm: 'agy' }, 'no comm given: the first word of the command');
+  assert.equal(psLine(ps(box, 56012)).comm, spaced, 'the comm given, spaces kept');
+  assert.deepEqual(psLine(ps(box, 56013)), { pid: 56013, ppid: 56011, tpgid: 0, comm: '/bin/sh' });
+  assert.equal(psLine(ps(box, 56014)).comm, 'node', 'no arguments');
+
+  const term = spawnSync(box.kill.cli, ['-s', 'TERM', '--', '56013'], { env: box.env, encoding: 'utf8' });
+  assert.equal(term.status, 0, term.stderr);
+  assert.equal(psLine(ps(box, 56013)).comm, 'agy', 'after the TERM it reads as the new command, and it still runs');
+});
+
 test('the fake ps reads when one process started, as ps -o lstart= prints it in the zone TZ names and the locale LC_ALL names, and in no other shape', async (t) => {
   // #755: health compares the live harness's start time with the procStart
   // Claude Code writes in its registry entry, in UTC. Seen on this machine: the

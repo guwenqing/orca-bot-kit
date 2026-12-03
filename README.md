@@ -86,7 +86,7 @@ to npm with a provenance statement. Nothing else publishes.
 obk init --bots /absolute/path/to/my-bots --harness claude
 ```
 
-`--harness claude|codex|pi` says which harness Bot Father itself runs on; there
+`--harness claude|codex|pi|agy` says which harness Bot Father itself runs on; there
 is no default. This makes the folder a git repository and seeds it:
 
 ```
@@ -166,6 +166,27 @@ session. `obk health` reads a Pi session's model and thinking level from Pi's
 own record, and says when Pi cannot run it. `obk session clear` types Pi's
 `/new` into a Pi tab, and `obk session compact` types Pi's `/compact`.
 `obk init --harness pi` puts Bot Father itself on Pi.
+
+A bot, a session or a temporary session can also run on Antigravity CLI
+(`--harness agy`). The kit never runs agy and reads or writes none of its files:
+it asks Orca to start the session, with `orca agent launch --agent antigravity`,
+and to close its tab. Sign in to agy yourself: the kit never handles its sign-in. Orca starts every agy
+session with `--dangerously-skip-permissions`, so an agy session is always
+`dangerously-skip`, and the kit refuses `auto` and `ask` for it. Orca takes no
+context setting and no extra arguments for agy, and an effort only with a model.
+Orca types the agy line into the tab's own shell, so agy gets that shell's
+environment, after the shell has read your profile. The kit adds and removes no
+variable for agy: Orca's command line has no way to set or drop one.
+Orca cannot resume an agy conversation for the kit, so `obk restart` and
+`obk unpause` start a new conversation with the session's start prompt, and the
+book keeps the old one in its history. When `obk retire` or `obk temp retire`
+stops what a session left running in its work dir, it sends agy itself no
+signal: it names an agy process still running there and says that Orca did not
+end it. An agy session gets its mailbox at its
+first `obk message check` in its own tab; until then, a letter to it is refused.
+The kit does not yet clear, compact or interrupt an agy session, or answer a
+screen in its tab, and it says so when you ask. `obk health` reads nothing of
+agy's, so it says only whether the session's tab is there.
 
 Every bot gets the kit's default permission rules, written by the kit with
 nobody asked: its own commands for this bots folder, reading a long message,

@@ -15,7 +15,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
 import { ownerMayEnter, writeKitFile } from './kit-files.js';
-import { SHELL_ENV } from './launch.js';
+import { SHELL_ENV, shellWord } from './launch.js';
 import { TAB_ENV } from './record.js';
 
 // The Orca that works for a normal user: `/usr/local/bin/orca` is a root-only
@@ -590,6 +590,61 @@ export const listedOrphaned = (home, handle, options) => orca(['terminal', 'list
  */
 export const openTab = (home, title) =>
   orca(['terminal', 'create', '--worktree', `path:${home}`, '--title', title]).terminal;
+
+/**
+ * Ask Orca to start agy in a new tab of the project at `home`, with the model,
+ * the effort and the start prompt given: `{ handle, tabId }`. Orca types agy's
+ * line into the tab itself, and the kit types nothing (#870). It is the kit's
+ * only road to agy: the owner allowed agy only through Orca's public command
+ * line, and never a call of agy or of its files (#870).
+ *
+ * Orca 1.4.287 answered `outcome: { kind: 'terminal', handle, paneKey }`, the
+ * pane key being `<tabId>:<leafId>` (seen live, tech notes, section 7).
+ */
+export function launchAgy(home, { model, effort, prompt } = {}) {
+  const result = orca([
+    'agent', 'launch', '--agent', ANTIGRAVITY, '--surface', 'terminal', '--worktree', `path:${home}`,
+    ...(model === undefined ? [] : ['--model', model]),
+    ...(effort === undefined ? [] : ['--effort', effort]),
+    ...(prompt === undefined ? [] : ['--prompt', prompt]),
+  ]);
+  const handle = result?.outcome?.handle;
+  if (result?.outcome?.kind !== 'terminal' || typeof handle !== 'string') {
+    throw new Error(`Orca was asked to start agy in a tab and gave no tab back: ${JSON.stringify(result?.outcome ?? result)}. Nothing was typed. Look at the project's tabs in Orca, and close one that agy left there.`);
+  }
+  // The tab id comes from the launch's own answer, with nothing more asked of
+  // Orca: a read that fails here would leave a running agy whose tab the book
+  // never holds (review of PR #875). Only an answer with no pane key is
+  // looked up in the project's tabs.
+  const paneKey = typeof result.outcome.paneKey === 'string' && result.outcome.paneKey.includes(':') ? result.outcome.paneKey : undefined;
+  let tabId = paneKey?.split(':')[0];
+  if (tabId === undefined) {
+    try {
+      tabId = tabs(home).find((tab) => tab.handle === handle)?.tabId;
+    } catch {
+      tabId = undefined;
+    }
+  }
+  if (tabId === undefined) {
+    throw new Error(`Orca started agy in the terminal ${handle}, and gave no tab id for it, so the kit cannot hold its tab. Close it yourself: ${shellWord(orcaCli())} terminal close --terminal ${shellWord(handle)} --tab`);
+  }
+  return { handle, tabId, paneKey };
+}
+
+/** The name Orca knows agy by. */
+export const ANTIGRAVITY = 'antigravity';
+
+/**
+ * The session Orca reports for the agent in the pane `paneKey` at `home`, or
+ * undefined when it has reported none yet: Orca lists an agent's session only
+ * once it reported to Orca (#870). `options` is `orca`'s, such as a time limit.
+ */
+export function agentSession(home, paneKey, options) {
+  if (paneKey === undefined) return undefined;
+  const agents = orca(['agent', 'list', '--worktree', `path:${home}`], options)?.agents ?? [];
+  const id = agents.find((agent) => agent.paneKey === paneKey)?.orcaSessionId;
+  return typeof id === 'string' && id !== '' ? id : undefined;
+}
 
 /** Set a tab's title. The kit sets titles; it never reads them. */
 export const retitleTab = (handle, title) =>
@@ -1231,6 +1286,15 @@ export function isRunning(pid, readMs) {
 
 const askPs = (pid, readMs) =>
   spawnSync(PS, ['-o', 'pid=,ppid=,tpgid=,comm=', '-p', String(pid)], { encoding: 'utf8', ...(readMs === undefined ? {} : { timeout: readMs }) });
+
+/**
+ * The executable of the process `pid`, as `ps` gives it in `comm`: its path,
+ * spaces kept, with no arguments (macOS), or undefined when `ps` cannot say.
+ */
+export const executableOf = (pid, readMs) => {
+  const line = psLine(pid, readMs);
+  return line?.late === true ? undefined : line?.comm;
+};
 
 /** One process as `ps` gives it, read only: `{ ppid, tpgid, comm }`, `{ late: true }` past `readMs`, or undefined. */
 function psLine(pid, readMs, asked = askPs(pid, readMs)) {

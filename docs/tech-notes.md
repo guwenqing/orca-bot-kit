@@ -1718,3 +1718,44 @@ docs, or Orca's 1.4.225 bundle. The kit was tested with Pi 1.1.0.
     finding that Pi has no record of it, and the one that names Pi's real id as not in the book, neither
     with words about a hook. A model Pi does not list: a config finding naming the session, the model
     and `pi --list-models`. No `pi` on PATH: one config finding to install Pi, and no model finding.
+
+## 7. Antigravity CLI (agy), only through Orca
+
+The owner allows agy only through Orca's public command line: the kit runs no agy command, reads or writes
+no file of agy's, and calls no interface of agy's (#870). So every fact here was seen through Orca's own
+answers and its tabs, not in agy. Facts gathered on 2026-12-03 for #870 on the owner's Mac, Orca 1.4.287,
+in one throwaway folder project with model `gemini-4-neon-xhigh` and no effort. "Seen live" is that probe.
+
+- **The road the kit uses** (seen live): `orca agent launch --agent antigravity --surface terminal
+  --worktree path:<folder> --model <id> --prompt <text> --json` answers `outcome: { kind: 'terminal',
+  handle, paneKey }` and an `operationId`. The pane key is `<tabId>:<leafId>`. Orca makes the tab and types
+  `agy --dangerously-skip-permissions --model <id> --prompt-interactive '<prompt>'` into it itself. Orca's
+  help (1.4.287) gives `--prompt`, `--model` and `--effort` as optional, says "--effort requires --model",
+  and has no flag for extra arguments or a context window. **verified** (help) and **seen live**.
+- **Environment**: Orca types the agy line into the tab's own login shell (`-/bin/zsh`, the pane's child,
+  as for every tab), so agy gets that shell's environment, after the shell has read the user's profile.
+  The kit adds and removes no variable for agy. Orca's help (1.4.287) for `agent launch` has no option
+  to set or drop a variable, and `terminal create` has none either (see above). **verified** (help); the
+  environment is worked out from the typed line and the tab's shell, not read from agy.
+- **No first-run screen** in a fresh folder, and the session read the `AGENTS.md` of the folder it started
+  in. **seen live**, once.
+- **What Orca lists** (seen live): `orca terminal list` gives the tab with `agentIdentity: 'antigravity'`
+  and title `agy`. `orca agent list --worktree path:<folder>` gives the agent with `orcaSessionId`,
+  `agent: 'antigravity'`, `state` (`working`, `blocked`, `waiting`, `done`), `paneKey` and
+  `lastAssistantMessage`. A terminal agent has no `orcaSessionId` until it first reports to Orca; when
+  that comes after the launch was not measured.
+- **Closing** (seen live): `orca terminal close --terminal <handle> --tab` answered `ptyKilled: false`,
+  and the agy process was gone a few seconds later. After the close, `agent list` no longer lists it.
+- **Approval**: Orca's own launch line carries `--dangerously-skip-permissions`, and the kit cannot ask
+  Orca for another level. So every agy session counts as `dangerously-skip`. **seen live**.
+- **Resume**: Orca's public command line has no way to start agy on a named earlier conversation. So
+  `obk restart` and `obk unpause` start a new one. **verified** (help).
+- **The worker road**, not used: `orca orchestration worker-start --agent antigravity` started agy in a
+  tab, with Orca's worker preamble, and joined the caller's bound Run. The dispatch completed after one
+  turn, and Orca then refused a `question` to it (`dispatch_inactive`; only `status`, `dispatch` or
+  `handoff` continue a worker). `worker-stop` on a settled worker answered `processAction: none`, and agy
+  kept running in its tab. `--name` on an existing workspace is refused ("Creation and setup options apply
+  only to new-child or new-top-level worktrees"). **seen live**.
+- **Mail** (unverified): the kit types no launch line into an agy tab, so it makes the session's mailbox at
+  its first `obk message check` or send in its own tab, as `newMailbox` does for a Run Orca has lost. That
+  a process in an agy tab can make and bind a Run there is to be checked live before the merge of #870.

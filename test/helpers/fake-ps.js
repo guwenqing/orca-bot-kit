@@ -28,6 +28,12 @@
 // notes, section 6). What `ps -E` shows of a renamed process's environment was
 // not seen: the fake gives it the variables a launched harness has.
 //
+// A tab Orca's `agent launch` made for agy (#870) holds `agy` there, the
+// shell's child, as any harness: Orca typed agy's line into the tab's shell
+// itself. Its `ps -E` is the command `agy` alone, then Orca's variables with
+// ORCA_AGENT_LAUNCH_TOKEN and none of the kit's. Worked out, not seen: the
+// live probe of 2026-12-03 did not read the agy process with ps.
+//
 // Every one of them answers with the same tpgid, the pid of whoever is in
 // front: the shell at a prompt, the harness while it runs. One live line, the
 // pane with its harness in front: `44701  1063 44812 /usr/bin/login`. A pid
@@ -230,6 +236,17 @@
 // pid of the process that runs this fake, which is the kit's own run, since
 // the kit starts `ps`, `lsof` and `kill` as its own children. So a table can
 // list the retire itself, in a work dir, under the process that started it.
+//
+// The read of one pid, `-o pid=,ppid=,tpgid=,comm= -p <pid>`, answers for
+// the rows of the table too, after the tabs' processes (#870: the kit tells
+// agy by its executable before it signals a process). `comm` is the row's own
+// `comm` when the test gives one, and otherwise the first word of its
+// command. macOS prints the executable path there, spaces included, with no
+// arguments, so a test whose command has a path with a space gives `comm`.
+// A `commandOnTerm` takes the row's own `comm` away (helpers/fake-kill.js),
+// so from then on `comm` is the first word of the new command. `tpgid` is 0:
+// the table's processes have no terminal here. Worked out, not seen live: no
+// probe read a table process this way.
 //
 // It answers a fourth question (#755): when one process started. Claude Code
 // writes that time into its registry entry as `procStart`, and health compares
@@ -533,8 +550,14 @@ export function tableOf(state) {
   }));
 }
 
-/** The harness a tab was launched with: the first line typed into it names one, or none was. */
+/**
+ * The harness a tab was launched with: the first line typed into it names one,
+ * or none was. A tab Orca's `agent launch` made for agy (#870) holds agy,
+ * though nothing was typed into it by the kit: Orca typed its line itself
+ * (helpers/fake-orca.js, `startedBy`).
+ */
 export function launchedIn(terminal) {
+  if (terminal.startedBy === 'antigravity') return 'agy';
   const first = terminal.typed?.[0]?.text;
   return first === undefined ? undefined : /(?:^|\s)(claude|codex|pi)(?=\s|$)/.exec(first)?.[1];
 }
@@ -720,6 +743,13 @@ function environmentOf(state, terminal, row, dir) {
   if (row.pid !== harness) return [row.comm, ...USERS.slice(0, 2), ...orcaVariables(terminal), ...USERS.slice(2)].join(' ');
 
   const launched = launchedIn(terminal) ?? 'claude';
+  // agy, which Orca started in a tab of its own making (#870): Orca's
+  // variables with its launch token, as for a harness Orca resumed, and
+  // nothing of the kit's. Worked out, not seen: the live probe did not read
+  // the agy process with ps, so its arguments are left out here.
+  if (launched === 'agy' && row.comm === 'agy' && terminal.environment === undefined) {
+    return [row.comm, ...USERS.slice(0, 2), ...orcaVariables(terminal), 'ORCA_AGENT_LAUNCH_TOKEN=launch-token', ...USERS.slice(2)].join(' ');
+  }
   const program = row.comm === 'node' ? `node ${NPM_CLI[launched]}` : row.comm;
   const typed = terminal.typed?.[0]?.text ?? '';
   const resumed = row.comm === 'pi'
@@ -951,6 +981,15 @@ export function runPs() {
       process.stdout.write(`${column(found.pid)} ${column(found.ppid)} ${column(found.tpgid)} ${found.comm}\n`);
       process.exit(0);
     }
+  }
+
+  // A row of the table (see the top): its executable, as `comm`.
+  const row = read ? tableOf(state).find((one) => one.pid === pid) : undefined;
+  if (row !== undefined) {
+    const column = (value) => String(value).padStart(5);
+    const comm = row.entry.comm ?? row.command.split(' ')[0];
+    process.stdout.write(`${column(row.pid)} ${column(row.ppid)} ${column(0)} ${comm}\n`);
+    process.exit(0);
   }
 
   // A pid that is not there: nothing on stdout or stderr, and exit 1, as the

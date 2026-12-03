@@ -20,7 +20,7 @@ Everything else you can find out by looking.
 ## What you are making
 
 Orca is the host. A bot is an Orca project and a session is a tab, running
-Claude Code, Codex or Pi. You are making the first bot, **Bot Father**, and a folder
+Claude Code, Codex, Pi or Antigravity CLI (agy). You are making the first bot, **Bot Father**, and a folder
 that holds the whole fleet's configuration as a git repository of theirs.
 
 When you are done they will have an Orca project called Bot Father with two
@@ -121,14 +121,17 @@ book of sessions. It holds none of the kit's code. The bots commit their own
 changes to it; the kit's commands never commit, and pushing it somewhere is
 theirs to decide.
 
-**Which harness Bot Father runs on**, `claude`, `codex` or `pi`. There is no
+**Which harness Bot Father runs on**, `claude`, `codex`, `pi` or `agy`. There is no
 default and the kit will not guess. It is Bot Father's own harness only; each
 bot they make later chooses its own. If only one harness is installed, say so
 and confirm it rather than asking as though the choice were open. If they choose
 `pi`, they sign in to Pi themselves first: the kit never handles Pi's
 credentials, and `obk init` starts nothing while Pi can use no model. When you
 ask or confirm, tell them: "On Pi, Bot Father acts without asking first, because
-Pi has no approval step."
+Pi has no approval step." If they choose `agy`, they sign in to agy themselves:
+the kit never runs agy or handles its sign-in, and only Orca starts it. Tell them: "On agy,
+Bot Father acts without asking first, because Orca starts agy with
+--dangerously-skip-permissions."
 
 ## 4. Make the fleet
 

@@ -114,7 +114,7 @@ skills:
 ${MANAGEMENT_SKILLS.map((name) => `  - kit:${name}\n`).join('')}sessions:
   # The management session: the tab you talk to Bot Father in.
   - name: ${DAILY_SESSION}
-`;
+${harness === 'agy' ? '    # Orca starts every agy session with --dangerously-skip-permissions (#870).\n    approval: dangerously-skip\n' : ''}`;
 
 /**
  * The kit's own skills for the job Bot Father has: writing a bot, looking over

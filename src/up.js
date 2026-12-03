@@ -17,8 +17,8 @@ import { dropRemovedHooks, installHook } from './hooks.js';
 import { writePermissions } from './permissions.js';
 import { memoryFolderAtStart, memoryRefusal } from './memory.js';
 import { piTrouble } from './pi.js';
-import { addressOf, claudeTextFolder, HARNESSES, harnessOf, isAddressOf, isShortPrompt, kitFolders, launchCommand, lostToOwnSettings, mailboxStep, ownCli, reachesMail, remoteControlLaunched, sessionTrouble, setsSettings, shellWord, startPrompt, workDirOf } from './launch.js';
-import { asFolderProject, coordinatorOf, dropLeftGit, findProject, harnessInTab, loadInWindow, makeMailbox, makeProject, openTab, QUESTION_ON_SCREEN, retitleTab, RUN_GONE_WHY, runMissing, screenRows, shellInTab, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, tellWindow, typeIntoTab, useMailbox } from './orca.js';
+import { addressOf, AGY, claudeTextFolder, HARNESSES, harnessOf, isAddressOf, isShortPrompt, kitFolders, launchCommand, lostToOwnSettings, mailboxStep, ownCli, reachesMail, remoteControlLaunched, sessionTrouble, set, setsSettings, shellWord, startPrompt, workDirOf } from './launch.js';
+import { agentSession, asFolderProject, coordinatorOf, launchAgy, dropLeftGit, findProject, harnessInTab, loadInWindow, makeMailbox, makeProject, openTab, QUESTION_ON_SCREEN, retitleTab, RUN_GONE_WHY, runMissing, screenRows, shellInTab, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, tellWindow, typeIntoTab, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
 import { buildAgents, currentSystemFile, rulesStamp } from './rules.js';
 import { mainTextFor, pruneMainFiles, pruneOriginals, shapeOf } from './main-text.js';
@@ -312,8 +312,15 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
     // is the session, and a title is only ever set. Nothing is typed into a tab
     // that is already there — the session is in the middle of its work.
     retitleTab(known.handle, tabTitle);
-    return entry({ ...known, title: tabTitle }, { bot: bot.name, name: session.name, created: false, noMailbox: lacksMailbox(home, session, harness) });
+    // An agy session Orca had not reported when it was started is written
+    // down now, if Orca reports it (review of PR #875).
+    if (harness === AGY && typeof was?.session !== 'string') await noteAgySession(home, session.name, known.tabId, paneKeyOf(known));
+    return entry({ ...known, title: tabTitle }, { bot: bot.name, name: session.name, created: false, agy: harness === AGY ? {} : undefined, noMailbox: lacksMailbox(home, session, harness) });
   }
+
+  // Orca starts an agy session itself, and the kit types nothing into its tab
+  // (#870).
+  if (harness === AGY) return bringUpAgy(home, session, bot, tabTitle, endedBy);
 
   // Everything that can be refused is settled before Orca is asked for
   // anything, so a session the kit cannot start leaves no tab behind.
@@ -503,6 +510,83 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
     restartLine: told?.typed,
     restartLineTrouble: told?.why,
   });
+}
+
+/**
+ * Start an agy session: Orca is asked to launch agy in a new tab of the bot's
+ * project, with the session's model, effort and start prompt, and the kit
+ * types nothing into it (#870). Orca cannot resume an agy conversation for the
+ * kit, so every start is a new conversation, and one the book held before
+ * goes into the session's history. The session Orca reports for the new tab,
+ * once it has one, is the book's. Its mailbox is made at its first
+ * `obk message check` in its own tab, since no launch line of the kit's runs
+ * there.
+ */
+async function bringUpAgy(home, session, bot, tabTitle, endedBy) {
+  const workDir = workDirOf(session, home);
+  if (workDir !== undefined) mkdirSync(workDir, { recursive: true });
+  const rules = rulesStamp(home);
+  const launched = new Date().toISOString();
+
+  const made = launchAgy(home, {
+    model: set(session.model) ? String(session.model) : undefined,
+    effort: set(session.effort) ? String(session.effort) : undefined,
+    prompt: startPrompt(session, { home, workDir }),
+  });
+
+  // The tab goes into the book before anything else is asked of Orca: a
+  // session whose tab the book does not hold is started a second time by the
+  // next run (review of PR #875).
+  let earlier;
+  await updateBook(home, (current) => {
+    let entry = { ...current.sessions[session.name], tab: made.tabId, launched, launched_with: [], rules };
+    if (rules === undefined) delete entry.rules;
+    for (const key of ['address', 'shape', 'launched_model', 'own_text', 'main']) delete entry[key];
+    if (typeof entry.session === 'string') {
+      earlier = entry.session;
+      entry = forgetSession(entry, 'new conversation: Orca cannot resume one on agy');
+    }
+    current.sessions[session.name] = entry;
+  });
+
+  // The kit's title, as for every session's tab. A title is only ever set.
+  retitleTab(made.handle, tabTitle);
+  await noteAgySession(home, session.name, made.tabId, made.paneKey);
+  return entry({ tabId: made.tabId, handle: made.handle, title: tabTitle }, {
+    bot: bot.name,
+    name: session.name,
+    created: true,
+    agy: { earlier, endedBy },
+    noMailbox: lacksMailbox(home, session, AGY),
+  });
+}
+
+/** The pane key Orca gives an agent in the tab `tab` of `terminal list`: `<tabId>:<leafId>`. */
+export const paneKeyOf = (tab) => (typeof tab?.tabId === 'string' && typeof tab.leafId === 'string' ? `${tab.tabId}:${tab.leafId}` : undefined);
+
+/**
+ * Write into the book the session Orca reports for the agy session `name` in
+ * the tab `tabId`, when the book holds that tab and no session for it. Orca
+ * lists an agent's session only once the agent has reported, which can come
+ * after its launch, so this is asked again later (review of PR #875). Nothing
+ * is written, and nothing refused, when Orca cannot say: the book keeps the
+ * tab, and a later run asks again. `options` limits the time Orca is given.
+ */
+export async function noteAgySession(home, name, tabId, paneKey, options) {
+  let reported;
+  try {
+    reported = agentSession(home, paneKey, options);
+  } catch {
+    return undefined;
+  }
+  if (reported === undefined) return undefined;
+  await updateBook(home, (current) => {
+    const entry = current.sessions[name];
+    if (entry?.tab !== tabId || typeof entry.session === 'string') return undefined;
+    current.sessions[name] = rememberSession(entry, reported);
+    return undefined;
+  });
+  return reported;
 }
 
 /**
@@ -1104,8 +1188,11 @@ export const promptPath = (bots, bot, session) =>
 export const oldPromptPath = (bots, bot, session) =>
   path.join(`${bots}.prompts`, `${encodeURIComponent(bot)}.${encodeURIComponent(session)}.txt`);
 
-function entry(tab, { bot, name, created, running = false, blockedReason, promptReceived, promptFile, resumed, noConversation, harnessChanged, ranOn, unclaimed, noMailbox = false, lost = [], memoryUnread, remoteControl, listLine, listLineTrouble, restartLine, restartLineTrouble, notLaunched }) {
+function entry(tab, { bot, name, created, agy, running = false, blockedReason, promptReceived, promptFile, resumed, noConversation, harnessChanged, ranOn, unclaimed, noMailbox = false, lost = [], memoryUnread, remoteControl, listLine, listLineTrouble, restartLine, restartLineTrouble, notLaunched }) {
   const made = { bot, name, title: tab.title, tabId: tab.tabId, terminal: tab.handle, created, harnessStarted: running };
+  // An agy session Orca started: whether a conversation the book held before
+  // went into its history, and which command closed its old tab (#870).
+  if (agy !== undefined) made.agy = { ...(agy.earlier === undefined ? {} : { earlier: agy.earlier }), ...(agy.endedBy === undefined ? {} : { endedBy: agy.endedBy }) };
   // A tab whose shell was not ready for the launch line, and why: nothing was
   // typed into it (#498).
   if (notLaunched !== undefined) Object.assign(made, { launched: false, notLaunched });
