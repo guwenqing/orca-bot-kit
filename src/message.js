@@ -28,7 +28,7 @@ import { botDir, botNames, readBot } from './bot.js';
 import { AGY, agyNotYet, harnessOf, isAddressOf, kitFolders, ownCli, reachesMail, SHELL_ENV, shellWord } from './launch.js';
 import { ackMailbox, coordinatorOf, findProject, isRunning, listedOrphaned, loadInWindow, postMessage, pressEscape, readMailbox, readsCarryRequest, RUN_GONE_WHY, runMissing, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
-import { newMailbox } from './up.js';
+import { newMailbox, noteAgySession, paneKeyOf } from './up.js';
 
 /**
  * How much of a message travels as itself. Above this it is written to a file
@@ -382,7 +382,7 @@ async function mailOf(bots, who, peek, until) {
   // An agy session gets its mailbox at its first check in its own tab: the kit
   // types no launch line there to make one at its start (#870). A peek makes
   // nothing.
-  if (who.mailbox === undefined && !peek) {
+  if (who.harness === AGY && !peek) {
     const made = await agyMailboxHere(who, timeLeft(until));
     if (made !== undefined) who = { ...who, mailbox: made };
   }
@@ -819,10 +819,14 @@ function whyNotReachable(bot, session, harness, held) {
  * (#317, #870). The caller holds the session's mailbox turn.
  */
 async function agyMailboxHere(who, wait) {
-  if (who.harness !== AGY || who.mailbox !== undefined || who.tab === undefined) return undefined;
+  if (who.harness !== AGY || who.tab === undefined) return undefined;
   if (process.env[TAB_ENV] !== who.tab || process.env[TERMINAL_ENV] === undefined) return undefined;
-  const live = tabs(who.home, wait).find((tab) => tab.tabId === who.tab)?.handle;
-  if (live === undefined || live !== process.env[TERMINAL_ENV]) return undefined;
+  const live = tabs(who.home, wait).find((tab) => tab.tabId === who.tab);
+  if (live === undefined || live.handle !== process.env[TERMINAL_ENV]) return undefined;
+  // The session Orca reports for it, when the book has none yet: Orca can
+  // report it after the launch (review of PR #875).
+  if (typeof readBook(who.home).sessions[who.session]?.session !== 'string') await noteAgySession(who.home, who.session, who.tab, paneKeyOf(live));
+  if (who.mailbox !== undefined) return undefined;
   return (await newMailbox(who.home, who.bot, who.session, `${who.bot}/${who.session}`, who.tab, undefined, wait)).mailbox;
 }
 

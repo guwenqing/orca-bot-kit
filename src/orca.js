@@ -599,7 +599,7 @@ export const openTab = (home, title) =>
  * line, and never a call of agy or of its files (#870).
  *
  * Orca 1.4.287 answered `outcome: { kind: 'terminal', handle, paneKey }`, the
- * pane key being `<tabId>:<leafId>` (seen live, tech notes, section 9).
+ * pane key being `<tabId>:<leafId>` (seen live, tech notes, section 7).
  */
 export function launchAgy(home, { model, effort, prompt } = {}) {
   const result = orca([

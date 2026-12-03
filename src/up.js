@@ -312,6 +312,9 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
     // is the session, and a title is only ever set. Nothing is typed into a tab
     // that is already there — the session is in the middle of its work.
     retitleTab(known.handle, tabTitle);
+    // An agy session Orca had not reported when it was started is written
+    // down now, if Orca reports it (review of PR #875).
+    if (harness === AGY && typeof was?.session !== 'string') await noteAgySession(home, session.name, known.tabId, paneKeyOf(known));
     return entry({ ...known, title: tabTitle }, { bot: bot.name, name: session.name, created: false, agy: harness === AGY ? {} : undefined, noMailbox: lacksMailbox(home, session, harness) });
   }
 
@@ -530,23 +533,25 @@ async function bringUpAgy(home, session, bot, tabTitle, endedBy) {
     effort: set(session.effort) ? String(session.effort) : undefined,
     prompt: startPrompt(session, { home, workDir }),
   });
-  const reported = agentSession(home, made.paneKey);
 
+  // The tab goes into the book before anything else is asked of Orca: a
+  // session whose tab the book does not hold is started a second time by the
+  // next run (review of PR #875).
   let earlier;
   await updateBook(home, (current) => {
     let entry = { ...current.sessions[session.name], tab: made.tabId, launched, launched_with: [], rules };
     if (rules === undefined) delete entry.rules;
     for (const key of ['address', 'shape', 'launched_model', 'own_text', 'main']) delete entry[key];
-    if (typeof entry.session === 'string' && entry.session !== reported) {
+    if (typeof entry.session === 'string') {
       earlier = entry.session;
       entry = forgetSession(entry, 'new conversation: Orca cannot resume one on agy');
     }
-    if (reported !== undefined) entry = rememberSession(entry, reported);
     current.sessions[session.name] = entry;
   });
 
   // The kit's title, as for every session's tab. A title is only ever set.
   retitleTab(made.handle, tabTitle);
+  await noteAgySession(home, session.name, made.tabId, made.paneKey);
   return entry({ tabId: made.tabId, handle: made.handle, title: tabTitle }, {
     bot: bot.name,
     name: session.name,
@@ -554,6 +559,34 @@ async function bringUpAgy(home, session, bot, tabTitle, endedBy) {
     agy: { earlier, endedBy },
     noMailbox: lacksMailbox(home, session, AGY),
   });
+}
+
+/** The pane key Orca gives an agent in the tab `tab` of `terminal list`: `<tabId>:<leafId>`. */
+export const paneKeyOf = (tab) => (typeof tab?.tabId === 'string' && typeof tab.leafId === 'string' ? `${tab.tabId}:${tab.leafId}` : undefined);
+
+/**
+ * Write into the book the session Orca reports for the agy session `name` in
+ * the tab `tabId`, when the book holds that tab and no session for it. Orca
+ * lists an agent's session only once the agent has reported, which can come
+ * after its launch, so this is asked again later (review of PR #875). Nothing
+ * is written, and nothing refused, when Orca cannot say: the book keeps the
+ * tab, and a later run asks again.
+ */
+export async function noteAgySession(home, name, tabId, paneKey) {
+  let reported;
+  try {
+    reported = agentSession(home, paneKey);
+  } catch {
+    return undefined;
+  }
+  if (reported === undefined) return undefined;
+  await updateBook(home, (current) => {
+    const entry = current.sessions[name];
+    if (entry?.tab !== tabId || typeof entry.session === 'string') return undefined;
+    current.sessions[name] = rememberSession(entry, reported);
+    return undefined;
+  });
+  return reported;
 }
 
 /**
