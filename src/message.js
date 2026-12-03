@@ -25,7 +25,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { writeKitFile } from './kit-files.js';
 import { MAILBOX_WAIT_MS, readBook, takeLineTurn, takeMailboxTurn, TYPING_HELD, TYPING_WAIT_MS } from './book.js';
 import { botDir, botNames, readBot } from './bot.js';
-import { harnessOf, isAddressOf, kitFolders, ownCli, reachesMail, SHELL_ENV, shellWord } from './launch.js';
+import { AGY, harnessOf, isAddressOf, kitFolders, ownCli, reachesMail, SHELL_ENV, shellWord } from './launch.js';
 import { ackMailbox, coordinatorOf, findProject, isRunning, listedOrphaned, loadInWindow, postMessage, pressEscape, readMailbox, readsCarryRequest, RUN_GONE_WHY, runMissing, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
 import { newMailbox } from './up.js';
@@ -210,7 +210,20 @@ const noOpenTab = (to) => ({ noOpenTab: true, start: startCommand(to) });
  * nothing, which is the whole of "the bot never picks the transport".
  */
 export async function sendMessage(bots, { to: target, from: sender, tab, subject, text, textFile, thread, interrupt = false }) {
-  const from = whoIsSending(bots, sender, tab);
+  let from = whoIsSending(bots, sender, tab);
+  // An agy session writing from its own tab before it has a mailbox gets one
+  // there first, as its first check would give it (#870).
+  if (from.harness === AGY && from.mailbox === undefined) {
+    const turn = takeMailboxTurn(from.home, from.session);
+    if (turn !== undefined) {
+      try {
+        const made = await agyMailboxHere(from);
+        if (made !== undefined) from = { ...from, mailbox: made };
+      } finally {
+        turn.release();
+      }
+    }
+  }
   const to = findSession(bots, target);
   const road = roadBetween(from, to);
 
@@ -238,6 +251,7 @@ export async function sendMessage(bots, { to: target, from: sender, tab, subject
       sent: false,
       trouble: from.tab === undefined
         ? `${from.bot}/${from.session} has no mailbox of its own yet, so a reply would have nowhere to go. Bring it up first:  ${upCommand(from)}`
+        : from.harness === AGY ? `${notUpYet(from)} Send from its own tab, and its mailbox is made there first.`
         : `${from.bot}/${from.session} has no mailbox of its own, so a reply would have nowhere to go: ${noMailboxYet(from)}`,
     };
   }
@@ -362,6 +376,13 @@ export async function checkMail(bots, { bot: botName, session: sessionName, tab,
  * says now, asking Orca nothing after `until`.
  */
 async function mailOf(bots, who, peek, until) {
+  // An agy session gets its mailbox at its first check in its own tab: the kit
+  // types no launch line there to make one at its start (#870). A peek makes
+  // nothing.
+  if (who.mailbox === undefined && !peek) {
+    const made = await agyMailboxHere(who, timeLeft(until));
+    if (made !== undefined) who = { ...who, mailbox: made };
+  }
   if (who.mailbox === undefined) {
     return {
       bots,
@@ -788,7 +809,23 @@ function whyNotReachable(bot, session, harness, held) {
   return `${bot}/${session.name} is a Codex session whose extra arguments turn sandbox_workspace_write.network_access off. Orca is out of reach from inside that sandbox, so it can neither be written to nor read its own mail. Take that argument out, or write to it another way.`;
 }
 
-const notUpYet = (who) => (who.tab === undefined
+/**
+ * The mailbox made for an agy session `who` that has none, when this runs in
+ * its own live tab, or undefined when it does not: Orca binds a new Run to the
+ * tab that makes it, and the session's own tab is the only one that may
+ * (#317, #870). The caller holds the session's mailbox turn.
+ */
+async function agyMailboxHere(who, wait) {
+  if (who.harness !== AGY || who.mailbox !== undefined || who.tab === undefined) return undefined;
+  if (process.env[TAB_ENV] !== who.tab || process.env[TERMINAL_ENV] === undefined) return undefined;
+  const live = tabs(who.home, wait).find((tab) => tab.tabId === who.tab)?.handle;
+  if (live === undefined || live !== process.env[TERMINAL_ENV]) return undefined;
+  return (await newMailbox(who.home, who.bot, who.session, `${who.bot}/${who.session}`, who.tab, undefined, wait)).mailbox;
+}
+
+const notUpYet = (who) => (who.harness === AGY && who.tab !== undefined
+  ? `${who.bot}/${who.session} has no mailbox yet. An agy session gets its mailbox at its first ${shellWord(ownCli())} message check in its own tab, and it has not run one there yet. Nothing was sent or read.`
+  : who.tab === undefined
   ? `${who.bot}/${who.session} has no mailbox yet: it has never been brought up. Start it and it gets one:  ${upCommand(who)} --session ${shellWord(who.session)}`
   : `${who.bot}/${who.session} has no mailbox: ${noMailboxYet(who)}`);
 

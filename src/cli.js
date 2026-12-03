@@ -1998,7 +1998,9 @@ function tabLines({ bots, created, completed, rules, skills, permissions = [], t
     lines.push(`${tab.created ? 'opened' : 'found '}     ${tab.title}  tab ${tab.tabId}  terminal ${tab.terminal}`);
     lines.push(...harnessLines(tab, bots, closedBy));
     if (tab.noMailbox) {
-      lines.push(`             it has no mailbox: ${noMailboxYet({ bots, bot: tab.bot, session: tab.name })}`);
+      lines.push(tab.agy !== undefined
+        ? `             it has no mailbox yet: an agy session gets one at its first ${shellWord(ownCli())} message check in its own tab. Until then, a letter to it is refused.`
+        : `             it has no mailbox: ${noMailboxYet({ bots, bot: tab.bot, session: tab.name })}`);
     }
     // Remote Control off has a line of its own (remoteControlLines).
     const lost = (tab.lost ?? []).filter((one) => one !== REMOTE_CONTROL_LOST);
@@ -2050,6 +2052,7 @@ function memoryUnreadText(unread) {
  */
 function harnessLines(tab, bots, closedBy) {
   if (!tab.created || tab.name === null) return [];
+  if (tab.agy !== undefined) return agyLines(tab);
 
   // Nothing was typed into it, so there is nothing more to say about a harness
   // (#498).
@@ -2098,6 +2101,21 @@ function harnessLines(tab, bots, closedBy) {
 
   lines.push(...promptLines(tab), ...listLines(tab), ...restartLines(tab, closedBy));
   if (tab.unclaimed !== undefined) lines.push(...unclaimedLines(tab, bots));
+  return lines;
+}
+
+/**
+ * What became of an agy session this run started: Orca was asked to start it,
+ * and the kit typed nothing (#870). A restart or an unpause cannot take it up
+ * where it was, since Orca cannot resume an agy conversation for the kit.
+ */
+function agyLines(tab) {
+  const lines = ['             Orca was asked to start agy in it, with its start prompt. The kit runs no agy command and typed nothing into the tab.'];
+  if (tab.agy.endedBy !== undefined || tab.agy.earlier !== undefined) {
+    const earlier = tab.agy.earlier === undefined ? '' : ` The earlier conversation, ${tab.agy.earlier}, is in the session's history.`;
+    lines.push(`             agy cannot resume a conversation through Orca, so it started a new conversation.${earlier}`);
+  }
+  lines.push(`             Look at it:  ${lookAt(tab.terminal)}`);
   return lines;
 }
 

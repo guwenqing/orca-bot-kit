@@ -591,6 +591,47 @@ export const listedOrphaned = (home, handle, options) => orca(['terminal', 'list
 export const openTab = (home, title) =>
   orca(['terminal', 'create', '--worktree', `path:${home}`, '--title', title]).terminal;
 
+/**
+ * Ask Orca to start agy in a new tab of the project at `home`, with the model,
+ * the effort and the start prompt given: `{ handle, tabId }`. Orca types agy's
+ * line into the tab itself, and the kit types nothing (#870). It is the kit's
+ * only road to agy: the owner allowed agy only through Orca's public command
+ * line, and never a call of agy or of its files (#870).
+ *
+ * Orca 1.4.287 answered `outcome: { kind: 'terminal', handle, paneKey }`, the
+ * pane key being `<tabId>:<leafId>` (seen live, tech notes, section 9).
+ */
+export function launchAgy(home, { model, effort, prompt } = {}) {
+  const result = orca([
+    'agent', 'launch', '--agent', ANTIGRAVITY, '--surface', 'terminal', '--worktree', `path:${home}`,
+    ...(model === undefined ? [] : ['--model', model]),
+    ...(effort === undefined ? [] : ['--effort', effort]),
+    ...(prompt === undefined ? [] : ['--prompt', prompt]),
+  ]);
+  const handle = result?.outcome?.handle;
+  if (result?.outcome?.kind !== 'terminal' || typeof handle !== 'string') {
+    throw new Error(`Orca was asked to start agy in a tab and gave no tab back: ${JSON.stringify(result?.outcome ?? result)}. Nothing was typed. Look at the project's tabs in Orca, and close one that agy left there.`);
+  }
+  const paneKey = typeof result.outcome.paneKey === 'string' ? result.outcome.paneKey : undefined;
+  const tabId = tabs(home).find((tab) => tab.handle === handle)?.tabId ?? paneKey?.split(':')[0];
+  return { handle, tabId, paneKey };
+}
+
+/** The name Orca knows agy by. */
+export const ANTIGRAVITY = 'antigravity';
+
+/**
+ * The session Orca reports for the agent in the pane `paneKey` at `home`, or
+ * undefined when it has reported none yet: Orca lists an agent's session only
+ * once it reported to Orca (#870).
+ */
+export function agentSession(home, paneKey) {
+  if (paneKey === undefined) return undefined;
+  const agents = orca(['agent', 'list', '--worktree', `path:${home}`])?.agents ?? [];
+  const id = agents.find((agent) => agent.paneKey === paneKey)?.orcaSessionId;
+  return typeof id === 'string' && id !== '' ? id : undefined;
+}
+
 /** Set a tab's title. The kit sets titles; it never reads them. */
 export const retitleTab = (handle, title) =>
   orca(['terminal', 'rename', '--terminal', handle, '--title', title]).rename;
