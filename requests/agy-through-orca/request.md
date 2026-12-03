@@ -11,7 +11,7 @@ Tier: 1 · Status: open
 
 ### R1 A bot, a session or a temporary session can run on agy, and only Orca starts and runs it
 
-The kit MUST take Antigravity CLI (agy) as a harness, as it takes Claude Code, Codex and Pi: `obk init`, `obk bot create`, `obk session add`, `obk session change` and `obk temp make` MUST take `--harness agy`, and a role's option in `temp_roles` MAY name the harness agy. Each takes a model and an effort.
+The kit MUST take Antigravity CLI (agy) as a harness, as it takes Claude Code, Codex and Pi: `obk init`, `obk bot create`, `obk session add`, `obk session change` and `obk temp make` MUST take `--harness agy`, and a role's option in `temp_roles` MAY name the harness agy. An agy session takes a model and an effort, as a session on another harness does.
 
 The kit MUST NOT run agy or any agy command, MUST NOT read or write a file, a setting, a hook or a conversation record of agy's, and MUST NOT call an interface of agy's. A test MUST fail when a file of the kit runs agy or names a folder of agy's. Through Orca's public command line, the kit MAY do for an agy session what it does for a session on another harness: ask Orca to start it in a tab with its model, its effort and its start prompt, close its tab, read its tab, type into its tab, and bind and read its mailbox. The book MUST hold the session's tab and the session that Orca reports for it.
 

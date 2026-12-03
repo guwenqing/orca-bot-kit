@@ -24,6 +24,10 @@ requirements:
     version: 4
     sha256: 0a8b2e9f6b95badc3ed31df543524130f0ab01259a6518757c3b19352185becf
     title: A bot, a session or a temporary session can run on agy, and only Orca starts and runs it
+  - id: R1
+    version: 5
+    sha256: 6f0d7f95da4b03bf67242cf40937553702e280146cb70e695c407ae39f9d5761
+    title: A bot, a session or a temporary session can run on agy, and only Orca starts and runs it
 signoff: []
 decisions: []
 tasks: []
