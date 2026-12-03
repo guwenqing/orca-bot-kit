@@ -34,7 +34,7 @@ import { writeKitFile } from './kit-files.js';
 import { readBook, takeLineTurn, TYPING_HELD, TYPING_WAIT_MS, updateBook } from './book.js';
 import { addSession, dropSession, NAME, readBot, tempRoles } from './bot.js';
 import { untrustedKitHooks } from './hook-trust.js';
-import { approvalRank, DEFAULT_APPROVAL, defaultApproval, harnessOf, isShortPrompt, oneLevelTrouble, ownCli, promptFile, refuseApprovalArgs, set, shellWord, startPrompt, workDirOf } from './launch.js';
+import { AGY, agyNotYet, approvalRank, DEFAULT_APPROVAL, defaultApproval, harnessOf, isShortPrompt, oneLevelTrouble, ownCli, promptFile, refuseApprovalArgs, set, shellWord, startPrompt, workDirOf } from './launch.js';
 import { findSession, sessionInTab } from './message.js';
 import { orca, screenRows, tabs } from './orca.js';
 import { piTrouble } from './pi.js';
@@ -730,6 +730,7 @@ export async function answerTemp(bots, { tab, name }) {
   const caller = callerIn(bots, tab, 'answer', "answer a session's first-run screen");
   const { bot, session } = ownTemp(caller, name, 'answer for', 'Nothing was typed.');
   const target = { run: `${caller.bot}/${name}`, home: caller.home, session: name };
+  if (harnessOf(session, bot.harness) === AGY) throw new Error(agyNotYet(target.run, 'answer a screen in the tab of'));
   if (harnessOf(session, bot.harness) === 'pi') sayPiScreen(target, 'temp');
   const sent = await answerTeach(target, 'temp');
   return { bot: caller.bot, session: name, maker: caller.session, sent };
@@ -834,6 +835,7 @@ export async function trustSessionHooks(bots, { tab, bot, session }) {
  */
 export async function answerSession(bots, { tab, bot, session }) {
   const target = longLivedTarget(bots, { tab, bot, session }, 'answer');
+  if (target.harness === AGY) throw new Error(agyNotYet(`${target.bot}/${target.session}`, 'answer a screen in the tab of'));
   if (target.harness === 'pi') sayPiScreen(target, 'session');
   const sent = await answerTeach(target, 'session');
   return { bot: target.bot, session: target.session, sent };

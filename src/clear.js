@@ -17,7 +17,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { readBook, takeTypingTurn, TYPING_HELD, TYPING_WAIT_MS } from './book.js';
 import { botDir, readBot } from './bot.js';
 import { claudeTranscript, codexRollout, piSession } from './conversations.js';
-import { harnessOf, ownCli, shellWord } from './launch.js';
+import { AGY, agyNotYet, harnessOf, ownCli, shellWord } from './launch.js';
 import { eachLine, firstLine } from './lines.js';
 import { FEEDBACK_PANEL, feedbackPanelIn, findProject, orca, piAtWorkIn, piBox, QUESTION_ON_SCREEN, questionIn, screenRows, tabs, tabToTypeInto, TIMED_OUT } from './orca.js';
 import { botsNamed, sessionsOf, typeListLine } from './up.js';
@@ -112,6 +112,7 @@ const PI_SELECTED = /^ *→ +/;
  */
 export async function clearSession(bots, { bot, session }) {
   const it = sessionToType(bots, bot, session);
+  if (it.harness === AGY) throw new Error(agyNotYet(it.name, 'clear'));
   const was = readBook(it.home).sessions[session]?.session ?? null;
   const { command, handle, typing } = await enter(it, 'clear');
 
@@ -148,6 +149,7 @@ export async function clearSession(bots, { bot, session }) {
  */
 export async function compactSession(bots, { bot, session }) {
   const it = sessionToType(bots, bot, session);
+  if (it.harness === AGY) throw new Error(agyNotYet(it.name, 'compact'));
   // What the record holds when /compact is typed is not this compact's: one
   // that ends while the kit waits for the session to be idle is the one
   // before it (review of PR #466). So only what is written after counts.

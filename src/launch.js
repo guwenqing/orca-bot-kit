@@ -56,6 +56,15 @@ export const HARNESSES = Object.keys(APPROVAL);
  */
 export const AGY = 'agy';
 
+/**
+ * The refusal of a command that would type into an agy session's tab, which
+ * the kit does not do yet (#870): it was not checked live, and a key typed
+ * into a tab whose screen the kit cannot read could answer a question of
+ * agy's. `what` is the verb, `who` the session, `nothing` what was not done.
+ */
+export const agyNotYet = (who, what, nothing = 'Nothing was typed.') =>
+  `${who} runs on agy, and the kit does not ${what} an agy session yet: Orca starts and runs agy, and the kit types nothing into its tab (#870). ${nothing}`;
+
 /** Every harness a session may name: the ones the kit launches, and agy. */
 export const ALL_HARNESSES = [...HARNESSES, AGY];
 

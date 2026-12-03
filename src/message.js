@@ -25,7 +25,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { writeKitFile } from './kit-files.js';
 import { MAILBOX_WAIT_MS, readBook, takeLineTurn, takeMailboxTurn, TYPING_HELD, TYPING_WAIT_MS } from './book.js';
 import { botDir, botNames, readBot } from './bot.js';
-import { AGY, harnessOf, isAddressOf, kitFolders, ownCli, reachesMail, SHELL_ENV, shellWord } from './launch.js';
+import { AGY, agyNotYet, harnessOf, isAddressOf, kitFolders, ownCli, reachesMail, SHELL_ENV, shellWord } from './launch.js';
 import { ackMailbox, coordinatorOf, findProject, isRunning, listedOrphaned, loadInWindow, postMessage, pressEscape, readMailbox, readsCarryRequest, RUN_GONE_WHY, runMissing, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
 import { newMailbox } from './up.js';
@@ -225,6 +225,9 @@ export async function sendMessage(bots, { to: target, from: sender, tab, subject
     }
   }
   const to = findSession(bots, target);
+  if (interrupt && to.harness === AGY) {
+    throw new Error(agyNotYet(`${to.bot}/${to.session}`, 'interrupt', 'Nothing was typed and nothing was sent. Send it again without --interrupt.'));
+  }
   const road = roadBetween(from, to);
 
   const answer = {

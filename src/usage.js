@@ -143,7 +143,8 @@ function forBot(bots, name, onlySession, window, fleet) {
 
   const onRecord = new Map();
   for (const harness of harnesses) {
-    if (harness === undefined) continue;
+    // agy's conversations are agy's own: the kit reads none of its files (#870).
+    if (harness === undefined || !HARNESSES.includes(harness)) continue;
     // Read without a `since`: that filter is about when a conversation began,
     // and what is wanted here is every conversation that has spent anything in
     // the window, however long ago it started.
