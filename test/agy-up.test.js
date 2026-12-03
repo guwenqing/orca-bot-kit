@@ -15,6 +15,20 @@
 //       same requirement: an agent that has not reported to Orca yet leaves
 //       the book with its tab and no session; a tab the user closed is
 //       launched again by `up`, and the book keeps the earlier session.
+//   B2  The session Orca reports late, and a failed read after a launch
+//       (review of PR #875). Orca lists an agent's orcaSessionId only once
+//       the agent has reported, which can be after `agent launch` returns.
+//       - An agent that reports after `up`: a second `up`, with the tab
+//         still live, writes that session into the book and launches
+//         nothing.
+//       - The same, with the first `message check` in the agy tab after the
+//         report: it makes the mailbox, leaves the book holding that session,
+//         and launches nothing.
+//       - `agent list` refused, or answering no JSON, after a good launch:
+//         `up` leaves the book holding the launched tab (its exit code and
+//         words are the kit's choice). A second `up` with the list working
+//         again launches nothing, so there is one `agent launch` in all, and
+//         it writes the session Orca reports.
 //   B3  `obk pause` closes the agy session's tab through `terminal close
 //       --tab`. `obk unpause` and `obk restart` launch it again through
 //       `agent launch` with its start prompt, and their answer says that agy
@@ -39,6 +53,7 @@
 // Orca, or touches a file of agy's.
 
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it as test } from 'node:test';
@@ -65,6 +80,7 @@ import {
   callsSince,
   EFFORT,
   fakeAgy,
+  inAgyTab,
   launchesIn,
   liveTab,
   MODEL,
@@ -265,6 +281,120 @@ describe('B2 up of an agy session', { concurrency: 4 }, () => {
     assert.equal(entry.session, now, 'the book holds the session Orca reports for the new tab');
     assert.ok(historyIds(entry).includes(reported), `the earlier session is in the history, got: ${JSON.stringify(entry)}`);
     await assertAgyNeverRan(agy);
+  });
+});
+
+// =================================================================== B2 a late report, a failed read
+
+/** The agent in the terminal `handle` reports to Orca: it gets an orcaSessionId, a new UUID, which it answers. */
+async function report(box, handle) {
+  const id = randomUUID();
+  const { agents = [] } = await box.orca.state();
+  assert.ok(agents.some((agent) => agent.handle === handle), `the premise: Orca has an agent in ${handle}`);
+  await box.orca.set({ agents: agents.map((agent) => (agent.handle === handle ? { ...agent, orcaSessionId: id } : agent)) });
+  return id;
+}
+
+/** agy-bot up while its agent has not reported to Orca: the launched tab, and the book with that tab and no session. */
+async function upNotReported(box) {
+  const fleet = await agyBot(box);
+  await box.orca.set({ agentReports: false });
+  await upBot(box);
+  const [launched] = await agentLaunches(box);
+  const entry = await sessionIn(fleet.bots, BOT, 'daily');
+  assert.equal(entry?.tab, launched.tabId, `the premise: the book holds the launched tab, got: ${JSON.stringify(entry)}`);
+  assert.equal(entry?.session ?? undefined, undefined, `the premise: and no session yet, got: ${JSON.stringify(entry)}`);
+  const tab = await liveTab(box, fleet.bots, BOT, 'daily');
+  return { ...fleet, tab };
+}
+
+/**
+ * `obk up` while `agent list` breaks after the launch (the knob `broken`
+ * sets on the fake): the one launch, and the book holding its tab. Then,
+ * with the list working again (`mended`), a second `up` that launches
+ * nothing and writes the session Orca reports.
+ */
+async function assertFailedReadKeepsTheTab(box, broken, mended, what) {
+  const { agy, bots } = await agyBot(box);
+  await box.orca.set(broken);
+
+  const from = await callCount(box);
+  const first = await box.run(['up', '--bots', 'bots', '--bot', BOT]);
+  const firstCalls = await callsSince(box, from);
+
+  const said = `${first.stdout}${first.stderr}`;
+  assert.equal(launchesIn(firstCalls).length, 1, `${what}: the first up launches once, got:\n${said}`);
+  assert.ok(orcaCallsOf(firstCalls, 'agent list').length > 0, `the premise: the first up reads agent list after the launch, got: ${JSON.stringify(firstCalls.map((call) => call.args))}`);
+  const [launched] = await agentLaunches(box);
+  const entry = await sessionIn(bots, BOT, 'daily');
+  assert.equal(entry?.tab, launched.tabId, `${what}: the book holds the tab Orca started, so a later up does not start a second agy, got: ${JSON.stringify(entry)}\nup said (exit ${first.code}):\n${said}`);
+  assert.ok(!/^\s+at /m.test(said), `${what}: a message, not a crash:\n${said}`);
+
+  await box.orca.set(mended);
+  const calls = await upBot(box);
+
+  assert.deepEqual(launchesIn(calls).map((call) => call.args), [], `${what}: the second up launches nothing`);
+  assert.equal((await agentLaunches(box)).length, 1, `${what}: one agent launch in all`);
+  assert.deepEqual(orcaCallsOf(calls, 'terminal create').map((call) => call.args), [], `${what}: the second up makes no tab`);
+  const now = await sessionIn(bots, BOT, 'daily');
+  assert.equal(now?.tab, launched.tabId, `${what}: the book still holds the launched tab, got: ${JSON.stringify(now)}`);
+  const reported = (await agentIn(box, launched.handle))?.orcaSessionId;
+  assert.equal(typeof reported, 'string', 'the premise: Orca has a session for the agy tab');
+  assert.equal(now?.session, reported, `${what}: the second up writes the session Orca reports, got: ${JSON.stringify(now)}`);
+  await assertAgyNeverRan(agy);
+}
+
+describe('B2 the session Orca reports late, and a failed read after a launch', { concurrency: 4 }, () => {
+  test('B2 an agent that reports after up: a second up, with the tab still live, writes the session Orca now reports into the book and launches nothing', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, bots, tab } = await upNotReported(box);
+    const reported = await report(box, tab.handle);
+
+    const calls = await upBot(box);
+
+    assert.deepEqual(launchesIn(calls).map((call) => call.args), [], 'no second agent launch');
+    assert.deepEqual(orcaCallsOf(calls, 'terminal create').map((call) => call.args), [], 'no tab made');
+    const entry = await sessionIn(bots, BOT, 'daily');
+    assert.equal(entry?.tab, tab.tabId, `the book still holds the same tab, got: ${JSON.stringify(entry)}`);
+    assert.equal(entry?.session, reported, `the book holds the session Orca now reports for the tab, got: ${JSON.stringify(entry)}`);
+    await assertAgyNeverRan(agy);
+  });
+
+  test('B2 an agent that reports after up: the first message check in the agy tab makes the mailbox, leaves the book holding the session Orca now reports, and launches nothing', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, bots, tab } = await upNotReported(box);
+    const reported = await report(box, tab.handle);
+
+    const from = await callCount(box);
+    await ok(box, ['message', 'check', '--bots', 'bots'], { env: inAgyTab(box, tab) });
+    const calls = await callsSince(box, from);
+
+    assert.deepEqual(launchesIn(calls).map((call) => call.args), [], 'no agent launch');
+    const entry = await sessionIn(bots, BOT, 'daily');
+    assert.equal(typeof entry?.mailbox, 'string', `the premise: the first check made the mailbox, got: ${JSON.stringify(entry)}`);
+    assert.equal(entry?.tab, tab.tabId, `the book still holds the same tab, got: ${JSON.stringify(entry)}`);
+    assert.equal(entry?.session, reported, `the book holds the session Orca now reports for the tab, got: ${JSON.stringify(entry)}`);
+    await assertAgyNeverRan(agy);
+  });
+
+  test('B2 agent list refused after a good launch: up leaves the book holding the launched tab; a second up with the list working launches nothing and writes the session', async (t) => {
+    const box = await createSandbox(t);
+    await assertFailedReadKeepsTheTab(
+      box,
+      { fail: { 'agent list': { since: 'agent launch', code: 'runtime_error', message: 'the agent list could not be read' } } },
+      { fail: {} },
+      'agent list refused',
+    );
+  });
+
+  test('B2 agent list answering no JSON after a good launch: up leaves the book holding the launched tab; a second up with the list working launches nothing and writes the session', async (t) => {
+    const box = await createSandbox(t);
+    await assertFailedReadKeepsTheTab(
+      box,
+      { garbage: { command: 'agent list', since: 'agent launch', text: 'not json at all\n' } },
+      { garbage: null },
+      'agent list with no JSON',
+    );
   });
 });
 

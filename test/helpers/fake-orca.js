@@ -426,7 +426,12 @@
 //               review of #676: after a `worktree set`, each `terminal show` of
 //               an orphaned tab in that project took about 1.5 s.
 //   crash       { command, exitCode, stdout, stderr } — no JSON, a bad exit code
-//   garbage     { command, text } — output that is not JSON at all
+//   garbage     { command, text, since, sinceFrom } — output that is not JSON
+//               at all. With `since: "<other command>"` the garbage starts
+//               only once that other command has been called more than
+//               `sinceFrom` times (0 if left out), as for `hang`: `{ command:
+//               "agent list", since: "agent launch" }` breaks the read after a
+//               launch and not a read before it (#870).
 //               `hang`, `crash`, `garbage`, `hold`, `runDuring` and
 //               `answerAs` take `with: "<flag>"` as `fail` does: aimed only at
 //               a call of the command that carries that flag (#729).
@@ -947,7 +952,7 @@ if (aimedHere(state.crash)) {
   process.exit(state.crash.exitCode ?? 1);
 }
 
-if (aimedHere(state.garbage)) {
+if (aimedHere(state.garbage) && (state.garbage.since === undefined || callsSoFar(state.garbage.since) > (state.garbage.sinceFrom ?? 0))) {
   process.stdout.write(state.garbage.text ?? 'not json at all\n');
   process.exit(0);
 }

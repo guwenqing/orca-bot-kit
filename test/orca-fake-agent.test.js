@@ -135,3 +135,20 @@ test('the fake ps finds agy in front of a tab Orca launched agy in', async (t) =
   assert.equal(front.comm, 'agy');
   assert.equal(front.tpgid, front.pid, 'agy is in front');
 });
+
+test('garbage with since: agent launch leaves a list before the launch as JSON and answers the list after it with no JSON', async (t) => {
+  const box = await createSandbox(t);
+  const home = box.path('ws');
+  await withProject(box, home);
+  await box.orca.set({ garbage: { command: 'agent list', since: 'agent launch', text: 'half an answer' } });
+  const list = ['agent', 'list', '--worktree', `path:${home}`, '--json'];
+
+  const before = ask(box, list);
+  assert.equal(before.status, 0);
+  assert.deepEqual(before.answer.result.agents, [], 'before the launch, the list is JSON, with no agent');
+
+  assert.equal(ask(box, launch(home)).answer.ok, true);
+
+  const after = spawnSync(box.orca.cli, list, { cwd: box.cwd, env: box.env, encoding: 'utf8' });
+  assert.equal(after.stdout, 'half an answer', 'after the launch, the list answers the garbage');
+});
