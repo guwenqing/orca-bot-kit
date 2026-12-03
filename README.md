@@ -174,6 +174,9 @@ and to close its tab. Sign in to agy yourself: the kit never handles its sign-in
 session with `--dangerously-skip-permissions`, so an agy session is always
 `dangerously-skip`, and the kit refuses `auto` and `ask` for it. Orca takes no
 context setting and no extra arguments for agy, and an effort only with a model.
+Orca types the agy line into the tab's own shell, so agy gets that shell's
+environment, after the shell has read your profile. The kit adds and removes no
+variable for agy: Orca's command line has no way to set or drop one.
 Orca cannot resume an agy conversation for the kit, so `obk restart` and
 `obk unpause` start a new conversation with the session's start prompt, and the
 book keeps the old one in its history. When `obk retire` or `obk temp retire`

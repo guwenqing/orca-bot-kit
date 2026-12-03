@@ -1732,6 +1732,11 @@ in one throwaway folder project with model `gemini-4-neon-xhigh` and no effort. 
   `agy --dangerously-skip-permissions --model <id> --prompt-interactive '<prompt>'` into it itself. Orca's
   help (1.4.287) gives `--prompt`, `--model` and `--effort` as optional, says "--effort requires --model",
   and has no flag for extra arguments or a context window. **verified** (help) and **seen live**.
+- **Environment**: Orca types the agy line into the tab's own login shell (`-/bin/zsh`, the pane's child,
+  as for every tab), so agy gets that shell's environment, after the shell has read the user's profile.
+  The kit adds and removes no variable for agy. Orca's help (1.4.287) for `agent launch` has no option
+  to set or drop a variable, and `terminal create` has none either (see above). **verified** (help); the
+  environment is worked out from the typed line and the tab's shell, not read from agy.
 - **No first-run screen** in a fresh folder, and the session read the `AGENTS.md` of the folder it started
   in. **seen live**, once.
 - **What Orca lists** (seen live): `orca terminal list` gives the tab with `agentIdentity: 'antigravity'`
