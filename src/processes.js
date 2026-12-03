@@ -28,7 +28,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { AGY } from './launch.js';
-import { LSOF, PS } from './orca.js';
+import { executableOf, LSOF, PS } from './orca.js';
 
 /** The `kill` the kit sends signals with, by its fixed path. */
 const KILL = '/bin/kill';
@@ -49,12 +49,19 @@ const STOP_MS = ADOPT_MS + 2 * TERM_WAIT_MS;
 const POLL_MS = 100;
 
 /**
- * Whether a process is agy itself: its command's first word is agy, bare or
- * by a path. Only Orca stops agy, so the kit sends it no signal; what agy
- * started is the session's own, as for any harness (the owner and the
- * architect, #870).
+ * Whether the process `pid` is agy itself, asked of the process as it is now.
+ * Only Orca stops agy, so the kit sends it no signal; what agy started is the
+ * session's own, as for any harness (the owner and the architect, #870).
+ *
+ * Told by its executable, which `ps` gives without the arguments, so a path
+ * with spaces is agy and `node x --cache /tmp/agy` is not (review of PR #875).
+ * Where `ps` cannot say, the command's first word decides.
  */
-const isAgy = (command) => path.basename(String(command).trim().split(/\s+/)[0] ?? '') === AGY;
+function isAgy(pid, command, readMs = READ_MS) {
+  const executable = executableOf(pid, Math.max(1, readMs));
+  const named = executable ?? String(command ?? '').trim().split(/\s+/)[0] ?? '';
+  return path.basename(named) === AGY;
+}
 
 /** Why an agy process is named and left as it is. */
 const AGY_LEFT = 'it is agy itself, and only Orca stops agy: Orca did not end this agy session when its tab closed, so the kit sent it no signal. Close it in Orca';
@@ -87,7 +94,7 @@ export async function stopProcesses(dirs) {
   const kept = new Map();
   for (const pid of owner.keys()) {
     if (mine.has(pid)) left.push({ ...about(pid), why: 'it is this retire\'s own run, or one that started it' });
-    else if (isAgy(table.get(pid).command)) {
+    else if (isAgy(pid, table.get(pid).command)) {
       left.push({ ...about(pid), why: AGY_LEFT });
       kept.set(pid, { session: owner.get(pid), pid, started: table.get(pid).started });
     } else if (table.get(pid).uid !== uid) {
@@ -209,7 +216,7 @@ export async function stopProcesses(dirs) {
       const home = one.cwd === null ? undefined : where.find(({ real }) => inside(one.cwd, real));
       const theirs = parent ?? home;
       if (theirs !== undefined) {
-        if (isAgy(seen.command)) keep(theirs.session, one, AGY_LEFT, seen.started);
+        if (isAgy(pid, seen.command, budget())) keep(theirs.session, one, AGY_LEFT, seen.started);
         else if (seen.uid !== uid) keep(theirs.session, one, 'it runs as another user, so the kit sends it nothing', seen.started);
         else if (Date.now() - begun >= ADOPT_MS) keep(theirs.session, one, 'it was found after the time for new processes ran out, so the kit sent it nothing', seen.started);
         else note({ session: theirs.session, ...one, pgid: seen.pgid, started: seen.started }, send('TERM', pid), 'SIGTERM');
@@ -224,6 +231,9 @@ export async function stopProcesses(dirs) {
       if (one.signal !== 'SIGTERM' || Date.now() - one.at < TERM_WAIT_MS) continue;
       const seen = now.get(one.pid);
       if (seen.uid !== uid) refused.set(one.pid, { ...one, why: 'it runs as another user now, so the kit sends it no SIGKILL' });
+      // A process that is agy now, as a wrapper that started it in its own
+      // place would be, gets no SIGKILL (review of PR #875).
+      else if (isAgy(one.pid, seen.command, budget())) refused.set(one.pid, { ...one, command: seen.command, why: AGY_LEFT });
       else note({ ...one, command: seen.command }, send('KILL', one.pid), 'SIGKILL');
     }
     const waiting = running.filter((one) => !refused.has(one.pid) && Date.now() - tracked.get(one.pid).at < TERM_WAIT_MS);

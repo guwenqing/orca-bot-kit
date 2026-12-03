@@ -1287,6 +1287,15 @@ export function isRunning(pid, readMs) {
 const askPs = (pid, readMs) =>
   spawnSync(PS, ['-o', 'pid=,ppid=,tpgid=,comm=', '-p', String(pid)], { encoding: 'utf8', ...(readMs === undefined ? {} : { timeout: readMs }) });
 
+/**
+ * The executable of the process `pid`, as `ps` gives it in `comm`: its path,
+ * spaces kept, with no arguments (macOS), or undefined when `ps` cannot say.
+ */
+export const executableOf = (pid, readMs) => {
+  const line = psLine(pid, readMs);
+  return line?.late === true ? undefined : line?.comm;
+};
+
 /** One process as `ps` gives it, read only: `{ ppid, tpgid, comm }`, `{ late: true }` past `readMs`, or undefined. */
 function psLine(pid, readMs, asked = askPs(pid, readMs)) {
   if (asked.error?.code === 'ETIMEDOUT') return { late: true };
