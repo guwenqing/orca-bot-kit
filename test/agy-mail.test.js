@@ -12,7 +12,15 @@
 //         `obk message send` to it goes to `run:<that id>`;
 //       - `obk message send` from the agy session in its own tab, before it
 //         has a mailbox, makes its mailbox first in the same way, and the
-//         letter goes from it.
+//         letter goes from it;
+//       - only its own tab makes it: Orca binds a new Run to the tab that
+//         makes it, so a mailbox made anywhere else would be bound to the
+//         wrong tab. `obk message check --bot agy-bot --session daily` run
+//         from another session's tab, from no tab at all, or with the agy
+//         tab's ORCA_TAB_ID but another tab's ORCA_TERMINAL_HANDLE, makes no
+//         Run and writes no mailbox; from another session's tab it says the
+//         session has no mailbox yet. Each beside the control: the check in
+//         the agy tab itself makes one.
 //   B9  In every run here, the fake `agy` first on the sandbox's PATH is
 //       never called.
 //
@@ -157,6 +165,70 @@ describe('B6 mail for an agy session', { concurrency: 3 }, () => {
 
     const mailbox = await assertMailboxMadeInTab(box, bots, await callsSince(box, from), tab, 'the send');
     assertPosted(result, { from: `run:${mailbox}`, to: await mailboxOf(bots, 'writer') });
+    await assertAgyNeverRan(agy);
+  });
+
+  /** No Run was made among `calls`, by anybody, and the book holds no mailbox for the agy session. */
+  async function assertNoMailboxMade(bots, calls, what) {
+    assert.deepEqual(
+      orcaCallsOf(calls, 'orchestration run-create').map((call) => ({ args: call.args, caller: call.caller })),
+      [],
+      `${what}: no Run is made`,
+    );
+    assert.equal((await sessionIn(bots, AGY_BOT, 'daily'))?.mailbox, undefined, `${what}: the book holds no mailbox for the agy session, got: ${JSON.stringify(await sessionIn(bots, AGY_BOT, 'daily'))}`);
+  }
+
+  /** `obk message check` for agy-bot/daily, named, run with `env`. */
+  const checkAgy = (box, env) => box.run(['message', 'check', '--bots', 'bots', '--bot', AGY_BOT, '--session', 'daily'], { env });
+
+  /** The control: the check in the agy tab itself makes the mailbox there. */
+  async function assertOwnTabMakesIt(box, bots, tab) {
+    const from = await callCount(box);
+    await ok(box, ['message', 'check', '--bots', 'bots'], { env: inAgyTab(box, tab) });
+    await assertMailboxMadeInTab(box, bots, await callsSince(box, from), tab, 'the control, the check in the agy tab');
+  }
+
+  test('B6 a check for the agy session run from another session\'s tab makes no Run, writes no mailbox, and says the session has no mailbox yet; in the agy tab it makes one', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, bots, tab } = await fleet(box);
+    const writer = await liveTab(box, bots, 'writer', 'daily');
+    const from = await callCount(box);
+
+    const result = await checkAgy(box, { ...box.env, ORCA_TAB_ID: writer.tabId, ORCA_TERMINAL_HANDLE: writer.handle });
+
+    await assertNoMailboxMade(bots, await callsSince(box, from), 'a check from the Claude session\'s tab');
+    const said = result.stdout + result.stderr;
+    assert.ok(!/^\s+at /m.test(said), `a message, not a crash:\n${said}`);
+    assert.ok(said.includes('daily'), `it names the session, got:\n${said}`);
+    assert.match(said, /mailbox/i, `and says it has no mailbox yet, got:\n${said}`);
+    await assertOwnTabMakesIt(box, bots, tab);
+    await assertAgyNeverRan(agy);
+  });
+
+  test('B6 a check for the agy session run from no tab at all makes no Run and writes no mailbox; in the agy tab it makes one', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, bots, tab } = await fleet(box);
+    const from = await callCount(box);
+
+    const result = await checkAgy(box, box.env);
+
+    await assertNoMailboxMade(bots, await callsSince(box, from), 'a check from no tab');
+    assert.ok(!/^\s+at /m.test(result.stdout + result.stderr), `a message, not a crash:\n${result.stdout}${result.stderr}`);
+    await assertOwnTabMakesIt(box, bots, tab);
+    await assertAgyNeverRan(agy);
+  });
+
+  test('B6 a check with the agy tab\'s ORCA_TAB_ID but another tab\'s ORCA_TERMINAL_HANDLE makes no Run and writes no mailbox; in the agy tab it makes one', async (t) => {
+    const box = await createSandbox(t);
+    const { agy, bots, tab } = await fleet(box);
+    const writer = await liveTab(box, bots, 'writer', 'daily');
+    const from = await callCount(box);
+
+    const result = await checkAgy(box, { ...box.env, ORCA_TAB_ID: tab.tabId, ORCA_TERMINAL_HANDLE: writer.handle });
+
+    await assertNoMailboxMade(bots, await callsSince(box, from), 'a check with the agy tab id and the Claude tab\'s handle');
+    assert.ok(!/^\s+at /m.test(result.stdout + result.stderr), `a message, not a crash:\n${result.stdout}${result.stderr}`);
+    await assertOwnTabMakesIt(box, bots, tab);
     await assertAgyNeverRan(agy);
   });
 });

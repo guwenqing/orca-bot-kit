@@ -217,7 +217,7 @@ function usageBlock(usage, command) {
 
 // ================================================ 1. the usage
 
-test('MP1 --help: the block of obk session change names claude, codex and pi for --harness', async (t) => {
+test('MP1 --help: the block of obk session change names claude, codex, pi and agy for --harness', async (t) => {
   const box = await createSandbox(t);
 
   const help = await run(box, ['--help']);
@@ -227,7 +227,8 @@ test('MP1 --help: the block of obk session change names claude, codex and pi for
   assert.notEqual(block, undefined, `usage lists obk session change, got:\n${help.stdout}`);
   const given = /--harness\s+([a-z|]+)/.exec(block)?.[1];
   assert.ok(given, `session change should list --harness with its values, got:\n${block}`);
-  assert.deepEqual(given.split('|').sort(), ['claude', 'codex', 'pi'], `--harness should name claude, codex and pi, got:\n${block}`);
+  // agy was added by #870 (R1 of requests/agy-through-orca/request.md).
+  assert.deepEqual(given.split('|').sort(), ['agy', 'claude', 'codex', 'pi'], `--harness should name claude, codex, pi and agy, got:\n${block}`);
 });
 
 // ================================================ 2. a dangerously-skip session moves to Pi
