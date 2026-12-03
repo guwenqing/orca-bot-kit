@@ -176,7 +176,10 @@ session with `--dangerously-skip-permissions`, so an agy session is always
 context setting and no extra arguments for agy, and an effort only with a model.
 Orca cannot resume an agy conversation for the kit, so `obk restart` and
 `obk unpause` start a new conversation with the session's start prompt, and the
-book keeps the old one in its history. An agy session gets its mailbox at its
+book keeps the old one in its history. When `obk retire` or `obk temp retire`
+stops what a session left running in its work dir, it sends agy itself no
+signal: it names an agy process still running there and says that Orca did not
+end it. An agy session gets its mailbox at its
 first `obk message check` in its own tab; until then, a letter to it is refused.
 The kit does not yet clear, compact or interrupt an agy session, or answer a
 screen in its tab, and it says so when you ask. `obk health` reads nothing of

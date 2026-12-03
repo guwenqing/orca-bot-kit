@@ -27,6 +27,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 
+import { AGY } from './launch.js';
 import { LSOF, PS } from './orca.js';
 
 /** The `kill` the kit sends signals with, by its fixed path. */
@@ -46,6 +47,17 @@ const STOP_MS = ADOPT_MS + 2 * TERM_WAIT_MS;
 
 /** How often the table is read again while they end. */
 const POLL_MS = 100;
+
+/**
+ * Whether a process is agy itself: its command's first word is agy, bare or
+ * by a path. Only Orca stops agy, so the kit sends it no signal; what agy
+ * started is the session's own, as for any harness (the owner and the
+ * architect, #870).
+ */
+const isAgy = (command) => path.basename(String(command).trim().split(/\s+/)[0] ?? '') === AGY;
+
+/** Why an agy process is named and left as it is. */
+const AGY_LEFT = 'it is agy itself, and only Orca stops agy: Orca did not end this agy session when its tab closed, so the kit sent it no signal. Close it in Orca';
 
 /**
  * Stop the processes the sessions in `dirs` left running: `dirs` is a list of
@@ -75,7 +87,10 @@ export async function stopProcesses(dirs) {
   const kept = new Map();
   for (const pid of owner.keys()) {
     if (mine.has(pid)) left.push({ ...about(pid), why: 'it is this retire\'s own run, or one that started it' });
-    else if (table.get(pid).uid !== uid) {
+    else if (isAgy(table.get(pid).command)) {
+      left.push({ ...about(pid), why: AGY_LEFT });
+      kept.set(pid, { session: owner.get(pid), pid, started: table.get(pid).started });
+    } else if (table.get(pid).uid !== uid) {
       left.push({ ...about(pid), why: 'it runs as another user' });
       kept.set(pid, { session: owner.get(pid), pid, started: table.get(pid).started });
     } else targets.set(pid, about(pid));
@@ -194,7 +209,8 @@ export async function stopProcesses(dirs) {
       const home = one.cwd === null ? undefined : where.find(({ real }) => inside(one.cwd, real));
       const theirs = parent ?? home;
       if (theirs !== undefined) {
-        if (seen.uid !== uid) keep(theirs.session, one, 'it runs as another user, so the kit sends it nothing', seen.started);
+        if (isAgy(seen.command)) keep(theirs.session, one, AGY_LEFT, seen.started);
+        else if (seen.uid !== uid) keep(theirs.session, one, 'it runs as another user, so the kit sends it nothing', seen.started);
         else if (Date.now() - begun >= ADOPT_MS) keep(theirs.session, one, 'it was found after the time for new processes ran out, so the kit sent it nothing', seen.started);
         else note({ session: theirs.session, ...one, pgid: seen.pgid, started: seen.started }, send('TERM', pid), 'SIGTERM');
       } else if (whole.has(seen.pgid)) {
