@@ -1,7 +1,7 @@
 schema: assuredloop/1
 request: notice-idle-or-working
 tier: "1"
-status: open
+status: concluded
 sources:
   - file: 2026-12-04-owner-words.md
     kind: owner-words
