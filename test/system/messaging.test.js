@@ -11,10 +11,13 @@
 //      and since #555 the kit types no line of its own (ADR 0063) — the
 //      harness reading its own mail with `obk message check`, and the reply
 //      coming back the other way under its own steam.
-//   2. A busy receiver is not interrupted (PRD 6.9). The mail is sent, with
-//      no `--interrupt`, to a tab that is in the middle of something; the kit
-//      types nothing, and Orca holds its notice for a busy receiver, so the
-//      work that was running finishes first and the mail is read after.
+//   2. A busy receiver is not interrupted (PRD 6.9, and R1 of the request
+//      notice-idle-or-working, #859, #864). The mail is sent, with no
+//      `--interrupt`, to a tab that is in the middle of something; the kit
+//      types nothing and ends no turn, so the work that was running finishes,
+//      and the mail is read. Since Orca 1.4.246, Orca's notice can come in
+//      the busy turn, so whether the mail is read before or after the work
+//      ends is printed, not judged.
 //   3. A long, oddly formatted message arrives unchanged. Above 4 KiB the body
 //      is written to a file beside the bots folder and the message names it,
 //      so what has to survive is the file's bytes and the naming of it,
@@ -133,6 +136,7 @@ import { parse } from 'yaml';
 import { addressPattern, cliEntry } from '../helpers/cli.js';
 import { claudeTrustAt, trustScreenMet } from '../helpers/claude-trust.js';
 import { codexTrustArgs } from '../helpers/codex-trust.js';
+import { rolloutFilesOf } from '../helpers/codex-rollout.js';
 import { onlyTeachFormOf, questionOn, waitingOn } from '../helpers/screens.js';
 import { autoModeState, sessionRecordFiles } from '../helpers/teach-record.js';
 import { tabGuard } from '../helpers/tab-guard.js';
@@ -509,6 +513,37 @@ const QUESTION = 'PELICAN-4417';
  * thirty lines it had and printed `TOTAL: 465`, while the loop ran on to the
  * end. A sum the model gets wrong says nothing about the kit.
  */
+/** Codex's own records (tech notes, section 3): read only. */
+const CODEX_SESSIONS = path.join(os.homedir(), '.codex', 'sessions');
+
+/** The start of the kit's old typed mail line (#509), which #555 removed. */
+const KIT_LINE = /Fleet mail from [^\s:]+: /;
+
+/** The whole lines of a rollout file, as JSON; a line being written, or not JSON, is left out; no file is no lines. */
+async function rolloutEntries(file) {
+  if (file === undefined) return [];
+  return (await readFile(file, 'utf8').catch(() => '')).split('\n').flatMap((raw) => {
+    try {
+      return [JSON.parse(raw)];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/** The texts of a rollout's user turns: `response_item` messages with `role: "user"`, their `input_text` blocks. */
+const codexUserTurns = (entries) => entries.flatMap((entry) => {
+  const item = entry?.type === 'response_item' ? entry.payload : undefined;
+  if (item?.type !== 'message' || item.role !== 'user' || !Array.isArray(item.content)) return [];
+  return [item.content.filter((block) => block?.type === 'input_text').map((block) => String(block.text)).join('\n')];
+});
+
+/** A Codex turn ended by an interrupt: `event_msg/turn_aborted` with `reason: "interrupted"` (tech notes, section 3). */
+const isInterrupted = (entry) => entry?.type === 'event_msg' && entry.payload?.type === 'turn_aborted' && entry.payload?.reason === 'interrupted';
+
+/** A rollout's last entries, by time and kind only, for a failure message. */
+const rolloutTail = (entries, count = 20) => entries.slice(-count).map((entry) => `${entry?.timestamp ?? '?'} ${entry?.type}/${entry?.payload?.type ?? ''}`).join('\n  ');
+
 const COUNT_TO = 40;
 const STEPS_FILE = 'steps.txt';
 const work = (steps) => `for i in $(seq 1 ${COUNT_TO}); do sleep 1; printf 'STEP-%02d %s\\n' "$i" "$(date +%s)" | tee -a ${steps}; done`;
@@ -815,10 +850,15 @@ test('a Claude bot and a Codex bot exchange a message and a reply', async (t) =>
   await showsUp(tabs['mail-claude'].terminal, PASSPHRASE, ROUND_TRIP_MS, tabs['mail-claude'].screen);
 });
 
-test('a busy receiver finishes what it was doing before it reads its mail', async (t) => {
+test('a busy receiver is not interrupted: the kit types nothing, the work it was doing finishes, and it reads its mail', async (t) => {
   // PRD 6.9: queued, not interrupting. A send with no `--interrupt` puts the
-  // letter in the mailbox and types nothing, and Orca holds its notice for a
-  // busy receiver until it is idle (ADR 0063, #555).
+  // letter in the mailbox and types nothing (ADR 0063, #555). Since Orca
+  // 1.4.246, Orca types its notice into a working receiver too, and a working
+  // Codex takes it into its running turn (R1 of notice-idle-or-working, #859,
+  // #864). So when the mail is read is Orca's and Codex's, and is printed, not
+  // judged. What is judged is the kit's part: it pressed no Escape, so its
+  // rollout shows no turn interrupted since the send, and it typed no line of
+  // its own, so no kit line is a user turn in the rollout.
   //
   // Three things have to hold for that to have been shown, rather than assumed.
   //
@@ -834,11 +874,15 @@ test('a busy receiver finishes what it was doing before it reads its mail', asyn
   // its file. An earlier version waited for a word that was in the instruction
   // itself, and was on the screen whether or not a single line was ever
   // printed; a later one waited for a total the model summed, which Codex
-  // 0.157.1 once got wrong with the work done (see `work`).
+  // 0.157.1 once got wrong with the work done (see `work`). The loop's end
+  // alone does not show that the turn was not interrupted: Codex keeps a
+  // running command as a background terminal after an Escape. So the rollout
+  // is read too.
   //
-  // And the mail has to have been read after that. The order is two times the
-  // receiver's own shell wrote down: beside the loop's last line, and just
-  // before the kit's check handed the mail over. Nobody's screen decides it.
+  // And the mail has to have been read, with the kit's check. Before #859 the
+  // case asked for it after the work ended, as Orca held its notice for a
+  // busy receiver then. The order is still printed, from two times the
+  // receiver's own shell wrote down.
   const { bots, homeOf, tabs } = await aFleet(t, 'busy', busyPrompts);
   const mail = 'OTTER-2245';
   const receiver = tabs['mail-codex'].terminal;
@@ -860,6 +904,15 @@ test('a busy receiver finishes what it was doing before it reads its mail', asyn
   // a receiver with work in hand, and there are some thirty seconds of loop
   // still to run after it.
   await partWayThrough(receiver, steps);
+
+  // The receiver's rollout, by the conversation id the book holds, and its
+  // length right before the send: what came after the send is read from there.
+  const conversation = await until('the book to hold the Codex receiver\'s conversation', READY_MS, async () => {
+    const found = await sessionIn(homeOf('mail-codex'), 'daily');
+    return typeof found.session === 'string' ? found.session : undefined;
+  }, () => whatIsUp(receiver));
+  const rollout = () => rolloutEntries(rolloutFilesOf(CODEX_SESSIONS, conversation)[0]);
+  const sentFrom = (await rollout()).length;
 
   // Mail arrives in the middle of it, with no `--interrupt`: the kit types
   // nothing, and nobody interrupts anybody. The answer has no word of an
@@ -905,14 +958,20 @@ test('a busy receiver finishes what it was doing before it reads its mail', asyn
     () => whatIsUp(receiver),
   );
 
-  // And the mail was read after it. Both times are whole seconds, so the read's
-  // has to be a later second than the last line's: in the same second either
-  // could have come first.
-  assert.ok(
-    read.at > Number(ended),
-    `the mail should have been read after the work ended, not in the middle of it: the check ran at ${read.at}, and the loop wrote its last line at ${ended}. `
-    + `If the screen shows Codex stopped waiting on the loop, the model left its own work, which is not the mail cutting in: ${screenOf(receiver).slice(0, 3000)}`,
-  );
+  // Nothing interrupted the busy turn after the send, and no kit line went in:
+  // the kit's part (R1). Orca's notice may be a user turn in it.
+  const after = (await rollout()).slice(sentFrom);
+  const interrupted = after.filter(isInterrupted);
+  assert.deepEqual(interrupted.map((entry) => entry.timestamp), [], `a send with no --interrupt should interrupt no turn: the rollout shows turn_aborted "interrupted" since the send.\n  ${rolloutTail(after)}`);
+  const kitLines = codexUserTurns(after).filter((text) => KIT_LINE.test(text));
+  assert.deepEqual(kitLines, [], `no line of the kit's should be typed into the receiver: ${rolloutTail(after)}`);
+
+  // When the mail was read, against when the work ended, and the turn ends
+  // since the send: Orca's and Codex's, printed, not judged. Both times are
+  // whole seconds.
+  t.diagnostic(`the check ran at ${read.at} and the loop wrote its last line at ${ended}: the mail was read ${read.at > Number(ended) ? 'after the work ended' : read.at < Number(ended) ? 'while the work ran' : 'in the second the work ended'}`);
+  const turnEnds = after.filter((entry) => entry?.type === 'event_msg' && ['task_complete', 'turn_complete', 'turn_aborted'].includes(entry.payload?.type));
+  t.diagnostic(`since the send, the rollout shows ${turnEnds.length === 0 ? 'no turn end' : `turn ends: ${turnEnds.map((entry) => entry.payload?.type).join(', ')}`}`);
 });
 
 test('a long, oddly formatted message arrives unchanged', async (t) => {

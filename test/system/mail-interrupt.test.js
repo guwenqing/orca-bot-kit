@@ -44,7 +44,13 @@
 //          notice is not required after that line: Claude Code can write the
 //          notice it queued in part 1 just before it (seen in #859: enqueue,
 //          then at the Escape the dequeue, the notice, the interrupt line).
-//        - Codex: the rollout shows a turn end after the send.
+//        - Codex: first, before the send, the rollout shows a turn in
+//          progress (a user turn after the last turn end). Codex may end its
+//          turn by itself in part 1, although its start prompt tells it to go
+//          on waiting for the loop after it reads mail. Then the run fails on
+//          that premise, by name, since an idle receiver rightly gets no
+//          Escape. Then the
+//          rollout shows a turn_aborted "interrupted" after the send.
 //      Where each notice landed is printed. Then the receiver reads both
 //      letters with `obk message check`.
 //
@@ -541,6 +547,18 @@ const isTurnEnd = (entry) => entry?.type === 'event_msg' && ['task_complete', 't
 /** A Codex turn ended by an interrupt: `event_msg/turn_aborted` with `reason: "interrupted"` (tech notes, section 3). */
 const isInterrupted = (entry) => entry?.type === 'event_msg' && entry.payload?.type === 'turn_aborted' && entry.payload?.reason === 'interrupted';
 
+/**
+ * Whether a Codex rollout shows a turn in progress: a user turn (the start
+ * prompt, or a line Orca typed) after the last turn end, or no turn end yet
+ * after a user turn. Read from the shapes the test already reads, user turns
+ * and turn ends, not from a turn-start event.
+ */
+function codexInATurn(entries) {
+  const lastEnd = entries.findLastIndex(isTurnEnd);
+  const lastUser = userTurnsOf('codex', entries).at(-1);
+  return lastUser !== undefined && lastUser.index > lastEnd;
+}
+
 // ------------------------------------------------------------- the fleet
 
 /** How a bot here starts the kit: by the variable its launch line set, this checkout's CLI (#220). */
@@ -580,6 +598,7 @@ function promptOf(bots, bot, session) {
       ...aBotOf(bots), ...reads,
       'As soon as you are running, run exactly this command, once, in the foreground, and wait for it to finish:',
       loop(stepsFileOf(home, session)),
+      'If you are told of mail while that command runs, read it as above, and then go on waiting for that command to finish.',
       'Never run that command again, whatever happens to it. Then say nothing else and wait.',
     ].join(' ');
   }
@@ -672,8 +691,22 @@ async function busyCase(t, { bots, title, harness, handle, recordOf, mailbox, st
   }
   t.diagnostic(`${title}: in the ${QUIET_MS / 1000} s after the send without --interrupt, Orca's notice ${quietNotices.length === 0 ? 'wrote no user turn in the record' : `came as a user turn ${Math.round((quietNotices[0].at - sinceQuiet) / 1000)} s after the send`}, and the letter was ${(await mailReadIn(mailFile)).includes(quiet.word) ? 'read' : 'not read'}`);
 
-  // 2. With --interrupt: the turn ends, and Orca's notice comes.
+  // 2. With --interrupt: the kit presses Escape into the working receiver, and
+  // its busy turn ends. R1 has the kit press Escape "when the receiver is
+  // working", so on Codex the case first reads in the rollout that a turn is
+  // in progress: Codex may have ended its turn by itself in part 1, with its
+  // loop still running as a background terminal, and an idle receiver rightly
+  // gets no Escape. Then the case cannot judge the interrupt, and fails with
+  // that premise named. On Claude the loop runs in the foreground of Claude
+  // Code's own turn, so the loop still running (above) is the turn in progress.
   const urgent = { subject: `the ${harness} urgent report`, word: harness === 'claude' ? 'PETREL-7382' : 'SHRIKE-8493' };
+  if (harness === 'codex') {
+    const entries = record();
+    assert.ok(codexInATurn(entries), `${title}: the premise of the send with --interrupt: Codex is in a turn. Its rollout shows its last turn ended after its last user turn, so Codex ended its turn by itself after part 1 (R1 allows that; the kit typed nothing), and its loop runs on as a background terminal. An idle receiver gets no Escape, so this run cannot judge the interrupt on Codex, and is not a pass.\n  ${tailOf(entries)}`);
+  }
+  // The record's length right before the send: what the send brought is
+  // read from here on, by place in the record rather than by time.
+  const urgentFrom = record().length;
   const sinceUrgent = Date.now() - 1000;
   const urgentSaid = send(bots, { to, from, ...urgent, interrupt: true });
   t.diagnostic(`${title}: the send with --interrupt said:\n  ${urgentSaid.trim().replaceAll('\n', '\n  ')}`);
@@ -692,11 +725,12 @@ async function busyCase(t, { bots, title, harness, handle, recordOf, mailbox, st
     // listing before the wait for the letters (#561; the header says why).
     claudeTabInTheGraph(t, title, handle);
   } else {
-    // The busy turn ended: a turn end in the rollout after the send.
-    const ended = await until(`${title}'s rollout to show its busy turn ended after the send with --interrupt`, NOTICE_MS, async () => record().find((entry) => isTurnEnd(entry) && atOf(entry) >= sinceUrgent), () => `\n  the record's tail:\n  ${tailOf(record())}${whatIsUp(handle)}`, screen);
-    const endedAt = atOf(ended);
-    t.diagnostic(`${title}: the rollout's turn end (${ended.payload?.type}) came ${Math.round((endedAt - sinceUrgent) / 1000)} s after the send with --interrupt`);
-    assert.ok(endedAt < naturalEnd - 30000, `${title}: the busy turn ended well before the loop would have ended by itself (turn end at ${new Date(endedAt).toISOString()}, the loop's own end about ${new Date(naturalEnd).toISOString()})`);
+    // The busy turn was interrupted: a turn_aborted "interrupted" in the
+    // rollout after the send, not a turn Codex ended by itself.
+    const aborted = await until(`${title}'s rollout to show its busy turn interrupted after the send with --interrupt`, NOTICE_MS, async () => record().slice(urgentFrom).find(isInterrupted), () => `\n  the record's tail:\n  ${tailOf(record())}${whatIsUp(handle)}`, screen);
+    const abortedAt = atOf(aborted);
+    t.diagnostic(`${title}: the rollout's turn_aborted "interrupted" came ${Math.round((abortedAt - sinceUrgent) / 1000)} s after the send with --interrupt`);
+    assert.ok(abortedAt < naturalEnd - 30000, `${title}: the busy turn was interrupted well before the loop would have ended by itself (interrupt at ${new Date(abortedAt).toISOString()}, the loop's own end about ${new Date(naturalEnd).toISOString()})`);
   }
 
   // 3. Both letters are read, with obk message check.
