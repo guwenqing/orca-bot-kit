@@ -12,7 +12,17 @@ requirements:
     version: 1
     sha256: 1a2386e5fc4ae211248097ed924755cf4f8604cda0ab57d64b624760a0fad33d
     title: Orca's notice comes when Orca has seen the receiver idle or working
-signoff: []
+signoff:
+  - id: S1
+    file: 2026-12-04-signoff.md
+    sha256: 5282866079cb52345106fda658ac20e11f0052130a247bd2d484188aa3b91281
+    signed: 2026-12-04T01:30Z
+    source: the owner's message in the kit-dev/architect session, 2026-12-03 20:26:37 EST (session transcript time), answering the architect's message of about 20:23 EST
+    words: 第二个问题选1
+    presented: The R1 paragraph of the request, word for word, in English, after a full explanation in Chinese of the three options (1 change the promise to Orca's behaviour with the Codex-menu risk as a known limit; 2 the same plus a public report to Orca; 3 the kit holds letters itself). The heading line of R1 is the developer's label for the paragraph and was not shown.
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 1, sha256: 1a2386e5fc4ae211248097ed924755cf4f8604cda0ab57d64b624760a0fad33d }
 decisions: []
 tasks: []
 bindings:
