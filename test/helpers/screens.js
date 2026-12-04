@@ -1843,8 +1843,20 @@ const wordsIn = (rows) => rows.flatMap((row) => {
  * architect's ruling on #722, seen live at about 131 columns). plainTrustOf
  * still wants the folder and the two choices as rows of their own, so a screen
  * that wraps the folder row is refused. See test/plain-trust.test.js.
+ *
+ * `repository` is the run's own throwaway bots folder. Claude Code 2.1.336
+ * names the git repository of a folder inside one (#877): REPOSITORY_HEAD, a
+ * row `│ <path>`, and REPOSITORY_SAYS, right after "Security guide" and right
+ * before "❯ No, exit", with the yes choice REPOSITORY_YES. That screen is
+ * answered only when the path is `repository`, in one of the three spellings,
+ * and is then judged as the plain one without the block. With no
+ * `repository`, the block is refused, as before. See
+ * test/repository-trust.test.js.
  */
-export function onlyPlainTrustOf(rows, folder) {
+export function onlyPlainTrustOf(rows, folder, { repository } = {}) {
+  const named = repositoryBlockOf(rows, repository);
+  if (typeof named === 'string') return named;
+  if (named !== undefined) rows = named.rows;
   const from = rows.findIndex((row) => /Accessing workspace:/.test(row));
   if (from < 0) return 'it has no "Accessing workspace:" row, so it is not the screen captured as the plain folder trust';
   const captured = CLAUDE_TRUST.slice(CLAUDE_TRUST.findIndex((row) => /Accessing workspace:/.test(row)));
@@ -1864,6 +1876,43 @@ export function onlyPlainTrustOf(rows, folder) {
   }
   if (same < seen.length) return `it carries a row the plain folder trust does not, which this test has no ruling for: ${seen[same].row}`;
   return `it ends before the plain folder trust does: it lacks "${wanted[same]}" and what comes after it`;
+}
+
+/** The block's first row, as exact text (Claude Code 2.1.336, seen live on 2026-12-04, #877). */
+const REPOSITORY_HEAD = 'This folder is part of the repository at:';
+
+/** The block's last words, which may wrap over rows (Claude Code 2.1.336, #877). */
+const REPOSITORY_SAYS = 'Saying yes trusts that whole repository, including anything added there later, and its settings can run commands.';
+
+/** The yes choice under the block, and the words it stands for on the plain screen (#877). */
+const REPOSITORY_YES = 'Yes, I trust this folder and its repository';
+const PLAIN_YES = 'Yes, I trust this folder';
+
+/**
+ * Claude Code's repository block on `rows` (#877): undefined when there is
+ * none, a refusal when the test may not answer it, or `{ rows }`, the screen
+ * with the block taken out and the yes choice in its plain words.
+ */
+function repositoryBlockOf(rows, repository) {
+  const heads = rows.flatMap((row, at) => (row.trim() === REPOSITORY_HEAD ? [at] : []));
+  if (heads.length === 0) return undefined;
+  if (heads.length > 1) return `it has ${heads.length} "${REPOSITORY_HEAD}" rows`;
+  const at = heads[0];
+  const path = /^│ (\S.*)$/.exec(rows[at + 1]?.trim() ?? '')?.[1];
+  if (path === undefined) return `the row after "${REPOSITORY_HEAD}" is not "│ <path>": ${rows[at + 1]?.trim() ?? '(none)'}`;
+  if (repository === undefined) return `it names the repository ${path}, and this test was given no repository it may trust`;
+  const bare = repository.replace(/^\/private(?=\/)/, '');
+  if (![repository, bare, `/private${bare}`].includes(path)) return `it names the repository ${path}, which is not this run's bots folder ${repository}`;
+  const no = rows.findIndex((row, i) => i > at && /^\s*❯?\s*No, exit\s*$/.test(row));
+  if (no < 0) return `it has no "No, exit" choice after "${REPOSITORY_HEAD}"`;
+  const says = wordsIn(rows.slice(at + 2, no)).map(({ word }) => word).join(' ');
+  if (says !== REPOSITORY_SAYS) return `the words between the repository ${path} and "No, exit" are not "${REPOSITORY_SAYS}": ${says || '(none)'}`;
+  const yes = rows.findIndex((row, i) => i > no && row.includes(REPOSITORY_YES));
+  if (yes < 0) return `it names the repository ${path}, and has no "${REPOSITORY_YES}" choice`;
+  return { rows: rows.flatMap((row, i) => {
+    if (i >= at && i < no) return [];
+    return i === yes ? [row.replace(REPOSITORY_YES, PLAIN_YES)] : [row];
+  }) };
 }
 
 /** The row Claude Code puts above the rules a folder pre-approves (Claude Code, seen live on #555). */
@@ -1913,10 +1962,11 @@ const PRE_APPROVED_BETWEEN = [[], [PRE_APPROVED_LOADS], [PRE_APPROVED_HOOKS, PRE
  *     cut one short with "…" at its end, the start of at least one rule of the
  *     set: the screen only shows it describes that same file;
  *   - the two rows after them are PRE_APPROVED_FOOT, as exact text;
- *   - every other row is as `onlyPlainTrustOf` takes it for `folder`.
+ *   - every other row is as `onlyPlainTrustOf` takes it for `folder` and
+ *     `repository`.
  * `onlyPlainTrustOf` itself is unchanged for its other callers.
  */
-export function onlyKitTrustOf(rows, folder, { allow, defaults }) {
+export function onlyKitTrustOf(rows, folder, { allow, defaults, repository }) {
   if (!Array.isArray(allow) || !allow.every((rule) => typeof rule === 'string')) return `the folder's .claude/settings.json allow list is not a list of rules: ${JSON.stringify(allow)}`;
   const set = new Set(defaults);
   if (set.size !== defaults.length) return 'the kit\'s default rules name a rule twice';
@@ -1960,7 +2010,7 @@ export function onlyKitTrustOf(rows, folder, { allow, defaults }) {
 
   // What is left is the plain screen, its "Security guide" row kept.
   const rest = rows.filter((row, at) => at < warnAt || at > footAt + loads);
-  return onlyPlainTrustOf(rest, folder);
+  return onlyPlainTrustOf(rest, folder, { repository });
 }
 
 /**
@@ -1969,12 +2019,13 @@ export function onlyKitTrustOf(rows, folder, { allow, defaults }) {
  * a screen left alone. A screen that pre-approves nothing is the plain one, for
  * a folder whose `.claude/settings.json` allows nothing (`onlyPlainTrustOf`);
  * one that pre-approves rules is answered only as `onlyKitTrustOf` takes it.
- * `allow` is the tab's own allow list, `[]` where there is none.
+ * `allow` is the tab's own allow list, `[]` where there is none, and
+ * `repository` the run's own bots folder (#877; see `onlyPlainTrustOf`).
  */
-export function claudeTrustOf(rows, folder, { allow, defaults }) {
-  if (rows.some((row) => /\bpre-approves\b/.test(row))) return onlyKitTrustOf(rows, folder, { allow, defaults });
+export function claudeTrustOf(rows, folder, { allow, defaults, repository }) {
+  if (rows.some((row) => /\bpre-approves\b/.test(row))) return onlyKitTrustOf(rows, folder, { allow, defaults, repository });
   if (!Array.isArray(allow) || allow.length > 0) return `it pre-approves nothing, where the folder's .claude/settings.json allows ${JSON.stringify(allow)}`;
-  return onlyPlainTrustOf(rows, folder);
+  return onlyPlainTrustOf(rows, folder, { repository });
 }
 
 // Pi 1.3.0 (#663). Every screen below is a RECONSTRUCTION from Pi 1.3.0's own

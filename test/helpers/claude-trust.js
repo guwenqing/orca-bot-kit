@@ -32,11 +32,13 @@ export function claudeAllowIn(home) {
  * give the kit's default rules (src/permissions.js `defaultRules`). `extra`
  * are the rules the test itself added to the folder's allow list, as
  * codex-groom-run adds its trust-hooks rule: the set is the defaults and
- * those, exactly.
+ * those, exactly. `bots` is also the one repository whose block Claude Code
+ * 2.1.336 may show that the test answers (#877).
  */
 export const claudeTrustAt = (rows, home, bots, cli, extra = []) => claudeTrustOf(rows, home, {
   allow: claudeAllowIn(home),
   defaults: [...defaultRules(bots, cli), ...extra],
+  repository: bots,
 });
 
 /**

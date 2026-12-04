@@ -225,6 +225,7 @@ answers that screen, by the command and its arguments below the table.
 | On screen | Send | Which is | Proven on |
 |---|---|---|---|
 | Claude Code's folder trust list | `\x1b[B\r` | down, then return: its selection starts on **No, exit** | Claude Code 2.1.283 |
+| Claude Code's folder trust with `This folder is part of the repository at:` | `\x1b[B\r`, only when the path under that row is the bots folder of your own fleet (below) | down, then return: its selection starts on **No, exit**, and the next choice is **Yes, I trust this folder and its repository** | Not yet proven: seen on Claude Code 2.1.336, not answered (#877) |
 | Codex's directory trust, `1. Trust and continue` (older: `1. Yes, continue`) | `\r` | return: its selection starts on **Trust and continue** | Codex 0.160.0 |
 | Codex's `Hooks need review` | `obk session trust-hooks`, or `obk temp trust-hooks` for a temporary session | the kit checks the hooks, then goes to **Trust all and continue** | Codex 0.160.0 |
 | Codex's `/new`: `Where should the new conversation run?` | `\r` | return: its selection starts on **Current checkout** (bot home); on 0.162.0 it is called **1. Use current Git worktree** (Keep using the current working directory). Never **Create new Git worktree** | Codex 0.160.0; Codex 0.162.0 (#516) |
@@ -248,6 +249,15 @@ empty book and nothing says why.
 
 Codex's trust question applies to the **repository root**, which for a bot means
 the whole bots folder rather than the one bot. That is what they are agreeing to.
+
+Claude Code's folder trust can name the repository too: `This folder is part of
+the repository at:`, the path, and `Saying yes trusts that whole repository`.
+A yes there also trusts the whole bots folder, the same as Codex's trust. Answer
+it only when the path is exactly the `--bots` folder of your own fleet. On
+macOS, `/var/…` and `/private/var/…` are the same path. Send no keys, and take
+the screen to the user, when the path is any other folder, when the options
+are in another place, or when the screen shows a warning other than those
+about the kit's own rules and hooks in the bot's `.claude/settings.json`.
 
 Codex's `/new` question (seen on 0.156.1, 0.157.1, 0.158.0 and 0.160.0) is always answered with the current checkout, which is the bot
 home. The kit never makes a git worktree, so

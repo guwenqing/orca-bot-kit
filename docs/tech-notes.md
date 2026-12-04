@@ -560,6 +560,30 @@ Nothing in the kit's code, tests or skills stands in his way.
   On Codex 0.157.1 the screen ends `enter continue · esc quit`, and return alone took
   `1. Trust and continue`: the hooks review came next and `~/.codex/config.toml` gained the root.
   **verified** (live, 2026-09-27, #335)
+- **Claude Code names the repository on its folder trust (#877).** Seen live on 2026-12-04, Claude
+  Code 2.1.336, in the run of `test/system/skill-reference-files.test.js` for PR #838: the kit's folder
+  trust of a bot folder in a throwaway bots folder had three more rows between `Security guide` and the
+  choices: `This folder is part of the repository at:`, `│ <the bots folder>`, and `Saying yes trusts
+  that whole repository, including anything added there later, and its settings can run commands.`
+  The choices were `❯ No, exit` and `Yes, I trust this folder and its repository`. **verified** (live,
+  the screen). The rest of this note is **read** in the binaries on this machine on 2026-12-04, not
+  seen live:
+  1. The row's text is in 2.1.332 to 2.1.336, the versions installed. It did not show in the live runs
+     on 2.1.330.
+  2. The rows show when the folder is inside a git repository and is not the repository's root, and a
+     feature gate is on. A bot folder is always below the bots folder, which `obk init` makes a git
+     repository. So the first Claude Code tab of a bot can show them.
+  3. A yes writes `hasTrustDialogAccepted` on `projects["<repository root>"]` in `.claude.json`. Claude
+     Code keyed `projects` by the git root, or else by the folder, on 2.1.284 too (section 2, #240). So
+     the rows tell what a yes already did; they do not make the trust wider.
+  4. The trust check passes when the repository root's record has the trust, and it also looks up the
+     folder's parents. So after one yes, a folder inside the same repository does not show the folder
+     trust at all.
+  5. The rows do not depend on the `.claude.json` that the session reads: a fresh one does not take
+     them away.
+  The usual answer is yes when the repository on the row is the session's own bots folder, the same as
+  Codex's trust of the repository root above. Any other repository goes to the user, with no keys
+  (the architect's decision on #877, 2026-12-04).
 - A harness update offer. Codex shows `✨ Update available! … 1. Update now / 2. Skip / 3. Skip until
   next version`. Accept it. The selection starts on `1. Update now` and the screen ends
   `enter continue · esc skip`, so return accepts it. A digit then return is no way to pick an option
