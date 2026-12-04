@@ -1,0 +1,8 @@
+schema: assuredloop/1
+file: docs/prd/adr/0063-messaging-transport.md
+status: accepted
+paragraphs:
+  - id: ADR-63
+    kind: choice
+    text_sha256: 3e57453ff5a95315537f0192e995c1a952330870c648e56fe45fcc6b2c0cda89
+    display: "ADR-63 (0, ADR 0063: Native messaging Claude to Claude; the Orca mailbox for everything else)"

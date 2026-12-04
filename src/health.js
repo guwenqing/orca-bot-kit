@@ -888,7 +888,7 @@ const RUN_KEPT_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The session `name`'s unread mail when it has no open tab: one finding, or
- * none (#841, ADR 0062). From Orca 1.4.262, Orca deletes the mailbox of a
+ * none (#841, ADR 0063). From Orca 1.4.262, Orca deletes the mailbox of a
  * session with no open tab, with the letters in it, 24 hours after the last
  * letter or read, unless the session starts first. So health says how many
  * letters wait, as at least that many (among the newest MAIL_READ, or in the
