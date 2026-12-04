@@ -163,11 +163,11 @@ paragraphs:
     display: KIT-35 (6.9, [PRD-16] 6.9 Messaging)
   - id: KIT-36
     kind: rule
-    text_sha256: 92914837874296a0a5e369355cfe68cface9d9265aac88d7b749ae5b7b33a30b
+    text_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed
     display: KIT-36 (6.9:1, in [PRD-16] 6.9 Messaging)
   - id: KIT-56
     kind: rule
-    text_sha256: 21e57e9b7bb88e29bb2fd11dcb688fe4f8bb414c70bfdbfca4e06417bf282f01
+    text_sha256: 0b92e973ba8cba397f1534641a73f8250499c0570aa2a4ff5f4292f2fb31f311
     display: KIT-56 (6.9:2, in [PRD-16] 6.9 Messaging)
   - id: KIT-37
     kind: note

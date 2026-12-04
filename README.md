@@ -973,7 +973,7 @@ verdict: which of these matter, and in what order, is for you or for Bot Father.
 ## Sessions and bots that talk
 
 Ask the kit how to reach a session, and it answers with the road and the
-address ([ADR 0062](docs/prd/adr/0062-messaging-transport.md)):
+address ([ADR 0063](docs/prd/adr/0063-messaging-transport.md)):
 
 ```sh
 obk message to    --bots /path/to/my-bots --to api-bot/daily
@@ -1048,16 +1048,25 @@ holds its turn for 40 seconds at most: with more mail than it reads in that
 time, it shows what it read and says the rest is still waiting.
 
 Nothing in a mailbox wakes anybody, so each message gets one signal: Orca's
-own notice, which Orca types into the receiver's tab once it is idle. A busy
-receiver gets it a minute or a few after its turn ends. The kit types nothing
-into the receiver's tab, and the send says which road it took. For urgent mail,
-`obk message send --interrupt` presses Escape once in a busy receiver's tab to
-end its turn, and then sends the message, so the notice comes at once. Codex
-keeps a command it was running as a background terminal after an Escape. A
-receiver reads its mail with `obk message check`, which marks it read: a bare
-`orca orchestration check` leaves it unread, and Orca then gives no more
+own notice, which tells the receiver that mail waits. Since Orca 1.4.246, Orca
+types that notice into the receiver's tab when it has seen the receiver idle or
+working since Orca last started. A working Claude Code session takes it at its
+next step, and a working Codex session takes it into its running turn. The kit
+types nothing else into the receiver's tab, and the send says which road it
+took. For urgent mail, `obk message send --interrupt` presses Escape once in a
+working receiver's tab to end its turn, and then sends the message. Codex
+keeps a command it was running as a background terminal after an Escape.
+
+Two known limits. Orca does not hold its notice while a Codex menu or question
+is on the screen, so the notice can answer it. After Orca restarts, it may not
+see a quiet receiver in a tab an older Orca opened until that receiver writes
+to its screen again. Until then the notice waits, and `--interrupt` takes the
+receiver as working and presses Escape.
+
+A receiver reads its mail with `obk message check`, which marks it read: a
+bare `orca orchestration check` leaves it unread, and Orca then gives no more
 notices for that mailbox
-([ADR 0062](docs/prd/adr/0062-messaging-transport.md)).
+([ADR 0063](docs/prd/adr/0063-messaging-transport.md)).
 
 A message longer than 4 KiB is written to a file beside your bots folder and
 named in the message, so a long one arrives whole without landing a document in

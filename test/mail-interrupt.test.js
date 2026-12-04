@@ -1,8 +1,11 @@
 // `obk message send … --interrupt`: one Escape for urgent mail (#555).
 //
-// Orca's doorbell comes when the receiver is idle. For urgent mail the sender
-// asks the kit to interrupt first, and the doorbell then comes at once (seen
-// live: about 1 s after the Escape on Claude Code, about 2 s on Codex).
+// Orca's doorbell comes once Orca has seen the receiver idle or working since
+// Orca last started: a working Claude Code takes it at its next step, a working
+// Codex in its running turn (notice-idle-or-working/R1, #859, #864). For urgent
+// mail the sender asks the kit to interrupt first: one Escape ends the busy
+// turn, and the doorbell then comes at once (seen live: about 1 s after the
+// Escape on Claude Code, about 2 s on Codex).
 //
 //   I1  The receiver's tab holds its harness and the harness is busy (Orca's
 //       `terminal wait --for tui-idle` for that tab times out, as the kit's
@@ -21,6 +24,12 @@
 //       exported function in src/message.js.
 //   I6  A Codex receiver that was sent an Escape: the output says that Codex
 //       keeps a running command as a background terminal after an Escape.
+//   I7  The road line the send prints (notice-idle-or-working/R1): without
+//       --interrupt, the ordinary line no longer promises the notice "once it
+//       is idle"; it says Orca types it once Orca has seen the receiver idle
+//       or working, so a working receiver can get it in its running turn. With
+//       --interrupt and the Escape, the line stays "tells it to look now",
+//       then the line that says it was busy, so the kit pressed Escape once.
 //
 // Every run is in the sandbox (helpers/cli.js): its own HOME and TMPDIR, a
 // fake Orca, a fake ps. Nothing here reaches the real Orca or a real harness.
@@ -156,6 +165,55 @@ test('I6 --interrupt to a busy Codex receiver says Codex keeps a running command
   assert.equal(typedIn(result.calls).length, 1, 'the premise: the Escape went');
   assert.match(result.stdout, /background terminal/i, `the output names the background terminal, got:\n${result.stdout}`);
 });
+
+// ------------------------------------------------------------- I7: the road line
+
+/** The ordinary road line under notice-idle-or-working/R1, word for word. */
+const ORDINARY = "it is in its Orca mailbox, and Orca's own notice tells it to look. Orca types that notice into its tab once Orca has seen it idle or working since Orca last started, so a working receiver can get it in its running turn.";
+
+/** The road line after the kit pressed Escape, as it is today and stays. */
+const LOOK_NOW = "it is in its Orca mailbox, and Orca's own notice tells it to look now.";
+
+/** The line after LOOK_NOW, as it is today and stays (the Codex one goes on about the background terminal). */
+const PRESSED = 'it was busy, so the kit pressed Escape once in its tab to end its turn.';
+
+/** The old promise R1 takes away. */
+const OLD_PROMISE = /once it is idle/i;
+
+/** The output's lines, each trimmed. */
+const linesOf = (stdout) => stdout.split('\n').map((line) => line.trim());
+
+for (const receiver of Object.values(RECEIVERS)) {
+  test(`I7 R1 a busy ${receiver.harness} receiver without --interrupt: the ordinary line says Orca types its notice once it has seen the receiver idle or working, and no longer "once it is idle"`, async (t) => {
+    const box = await createSandbox(t);
+    const fleet = await fleetIn(box);
+    await busy(box, fleet, receiver);
+
+    const result = await send(box, receiver, { interrupt: false });
+
+    await assertPosted(box, result);
+    assertNoEscape(result.calls, `busy ${receiver.harness}, no --interrupt`);
+    assert.ok(linesOf(result.stdout).includes(ORDINARY), `the ordinary line of R1, word for word, got:\n${result.stdout}`);
+    assert.doesNotMatch(result.stdout, OLD_PROMISE, `no promise that the notice waits until it is idle, got:\n${result.stdout}`);
+  });
+
+  test(`I7 R1 a busy ${receiver.harness} receiver with --interrupt: the kit pressed Escape, and the road line stays "tells it to look now", then the line that says it was busy`, async (t) => {
+    const box = await createSandbox(t);
+    const fleet = await fleetIn(box);
+    await busy(box, fleet, receiver);
+
+    const result = await send(box, receiver);
+
+    await assertPosted(box, result);
+    assert.equal(typedIn(result.calls).length, 1, 'the premise: the Escape went');
+    const lines = linesOf(result.stdout);
+    const at = lines.indexOf(LOOK_NOW);
+    assert.ok(at >= 0, `the road line "tells it to look now", word for word, got:\n${result.stdout}`);
+    assert.ok(lines[at + 1]?.startsWith(PRESSED), `then the line that says it was busy, so the kit pressed Escape once, got:\n${result.stdout}`);
+    assert.ok(!lines.includes(ORDINARY), `and not the ordinary line as well, got:\n${result.stdout}`);
+    assert.doesNotMatch(result.stdout, OLD_PROMISE, `and no "once it is idle", got:\n${result.stdout}`);
+  });
+}
 
 // ------------------------------------------------------------- I2: an idle receiver
 
