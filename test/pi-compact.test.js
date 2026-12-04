@@ -659,6 +659,21 @@ describe('obk session compact on a Pi session types /compact and is confirmed by
     });
   }
 
+  // "At once" is held by the reads, not by the clock (#879). The kit waits
+  // out a busy screen by reading it again until a read shows Pi at rest (B1,
+  // B3), so a wait-out on these screens shows as more reads before the first
+  // key than a screen of Pi plainly at rest gets. The yardstick is the bot's
+  // other session, review, on PI_IDLE in the same fleet, stopped by Pi's
+  // at-work row once its first key is in (as W1), so it costs a few calls.
+  //
+  // A wait that reads nothing again (a plain pause) shows in no count, so the
+  // time before the first key is held too: from the kit's first Orca call to
+  // its first key, by the fake Orca's own log. That span leaves out the CLI's
+  // start and the nine keys of typing, the slow part on a loaded runner. It
+  // takes about 1.3 s on an idle machine, and the whole run is about twice as
+  // slow on a loaded CI shard, so about 3 s there. The limit of 10 s keeps
+  // three times that as margin, and is a third of the kit's 30 s wait-out: a
+  // wait of more than about 9 s before the first key fails it.
   for (const { screen, what } of [
     { screen: PI_SUMMARY_IN_CHAT, what: 'a row "── Summary ──…" in the chat above the box, as a compaction\'s summary may draw, the box\'s top rule `─` alone' },
     { screen: PI_IDLE_DIVIDED, what: 'full-width dividers of `─` alone in the chat above the box, the box\'s top rule `─` alone, its editor empty' },
@@ -666,16 +681,30 @@ describe('obk session compact on a Pi session types /compact and is confirmed by
     it(`B2 ${what}: no sign of work, so /compact is typed at once and entered`, LIMIT, async (t) => {
       const box = await createSandbox(t);
       const { bots, record } = await piRunning(box);
-      await changeTab(box, (await liveTab(box, bots)).tabId, { screen, nextScreens: piScreensFor(PI_COMPACT_TYPED, PI_COMPACT_SPACED, PI_IDLE) });
+      const tab = await liveTab(box, bots);
+      await changeTab(box, tab.tabId, { screen, nextScreens: piScreensFor(PI_COMPACT_TYPED, PI_COMPACT_SPACED, PI_IDLE) });
+      const from = (await box.orca.calls()).length;
 
-      const started = Date.now();
       const { result, played } = await runPlaying(box, bots, { then: () => piCompacts(record) });
-      const took = Date.now() - started;
 
       answered(result, 'the compact');
       assert.ok(played, 'the premise: Pi wrote its compaction');
       assert.deepEqual(await sendsInto(box, bots), ENTERED);
-      assert.ok(took < 20_000, `nothing was waited out: it took ${took} ms`);
+      const reads = await readsBeforeFirstSend(box, tab.handle, from);
+      const calls = (await box.orca.calls()).slice(from);
+      const clock = (await box.orca.clock()).slice(from);
+      const firstKey = calls.findIndex((call) => orcaCommand(call) === 'terminal send' && orcaFlag(call, '--terminal') === tab.handle);
+      const beforeKey = clock[firstKey].at - clock[0].at;
+      t.diagnostic(`the first key came ${beforeKey} ms after the kit's first call to Orca; the limit is 10000 ms`);
+
+      const rest = await liveTab(box, bots, 'review');
+      await changeTab(box, rest.tabId, { nextScreens: [piAtWorkCompact('/'), PI_IDLE] });
+      const restFrom = (await box.orca.calls()).length;
+      await compactOf(box, { session: 'review' });
+      const atRest = await readsBeforeFirstSend(box, rest.handle, restFrom);
+
+      assert.ok(reads <= atRest, `nothing was waited out: ${reads} read(s) came before the first key, and a screen of Pi plainly at rest gets ${atRest}`);
+      assert.ok(beforeKey < 10_000, `nothing was waited out: the first key came ${beforeKey} ms after the kit's first call to Orca`);
     });
   }
 
