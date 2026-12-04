@@ -105,11 +105,12 @@ was gone 5 s later; the kit typed nothing. "Seen live" comes from a new title
 of the agent, or from Orca's restore after a reattach. After Orca restarted on
 1.4.272, an idle Codex in a tab of an older Orca terminal host (1.4.255)
 got no notice for 25 minutes. Orca can ask a program to repaint only on a
-newer host, and Codex at rest does not repaint by itself. The kit's own idle
-look, `tui-idle`, timed out for the same reason, so `--interrupt` took the
-receiver as busy and pressed Escape, and the Escape made Codex write to its
-screen (records and Orca's source, 2026-11-25, #864; the link between the two
-is worked out, not seen). The owner chose to change the kit's words to what
+newer host, and Codex at rest does not repaint by itself. A second send, with
+`--interrupt`, took the receiver as busy and pressed Escape; the first mail was
+delivered at the time of that send, and Codex started a turn a second later.
+That the kit's own idle look, `tui-idle`, timed out for the same reason, and
+that the Escape made Codex write to its screen, is worked out, not seen
+(records and Orca's source, 2026-11-25, #864). The owner chose to change the kit's words to what
 Orca does, with the Codex menu and the restart as known limits, and not to
 hold letters in the kit or to report it to Orca (2026-12-03, #859).
 
