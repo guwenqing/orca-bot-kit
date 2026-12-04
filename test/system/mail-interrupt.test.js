@@ -473,23 +473,6 @@ async function readyAndIdle(title, handle, screen, within = READY_MS) {
 
 // ------------------------------------------------------------- the records
 
-/** The whole lines of a JSONL file, as JSON; a line being written, or not JSON, is left out. */
-function entriesOf(file) {
-  let text;
-  try {
-    text = readFileSync(file, 'utf8');
-  } catch {
-    return [];
-  }
-  return text.split('\n').flatMap((raw) => {
-    try {
-      return [JSON.parse(raw)];
-    } catch {
-      return [];
-    }
-  });
-}
-
 /** Every string anywhere under a value. */
 function stringsIn(value) {
   if (typeof value === 'string') return [value];
@@ -654,7 +637,38 @@ async function busyCase(t, { bots, title, harness, handle, recordOf, mailbox, st
   const first = /^STEP-01 (\d+)$/m.exec(await readFile(stepsFile, 'utf8').catch(() => ''));
   assert.ok(first !== null, `${title}: the loop's first step has its time in ${stepsFile}`);
   const loopStarted = (Number(first[1]) - 1) * 1000;
-  const record = () => entriesOf(recordOf());
+  // The receiver's own record has to be found and read before anything is
+  // judged from it: an absence read from no record would pass on nothing.
+  // Its turn is running by now, so the record is there; it is waited for, and
+  // then every read of it must find it, readable and not empty.
+  const readRecord = () => {
+    const file = recordOf();
+    let text;
+    try {
+      text = readFileSync(file, 'utf8');
+    } catch (error) {
+      return { file, error: error.message, entries: [] };
+    }
+    return {
+      file,
+      entries: text.split('\n').flatMap((raw) => {
+        try {
+          return [JSON.parse(raw)];
+        } catch {
+          return [];
+        }
+      }),
+    };
+  };
+  await until(`${title}'s own record of its turns, found and not empty`, READY_MS, async () => (readRecord().entries.length > 0 ? true : undefined), () => {
+    const read = readRecord();
+    return ` The record looked for: ${read.file}${read.error ? ` (${read.error})` : ' (empty)'}.${whatIsUp(handle)}`;
+  }, screen);
+  const record = () => {
+    const read = readRecord();
+    assert.ok(read.entries.length > 0, `${title}: its own record of its turns could not be read, so nothing can be judged from it: ${read.file}${read.error ? ` (${read.error})` : ' is empty'}`);
+    return read.entries;
+  };
 
   // 1. Without --interrupt: the kit types nothing, and the busy turn goes on.
   // Orca's notice may land in the turn, and the letter may be read (R1).

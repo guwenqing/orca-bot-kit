@@ -519,16 +519,30 @@ const CODEX_SESSIONS = path.join(os.homedir(), '.codex', 'sessions');
 /** The start of the kit's old typed mail line (#509), which #555 removed. */
 const KIT_LINE = /Fleet mail from [^\s:]+: /;
 
-/** The whole lines of a rollout file, as JSON; a line being written, or not JSON, is left out; no file is no lines. */
-async function rolloutEntries(file) {
-  if (file === undefined) return [];
-  return (await readFile(file, 'utf8').catch(() => '')).split('\n').flatMap((raw) => {
-    try {
-      return [JSON.parse(raw)];
-    } catch {
-      return [];
-    }
-  });
+/**
+ * A rollout file read: `{ file, entries }`, its whole lines as JSON (a line
+ * being written, or not JSON, is left out), or `{ file, error }` when there is
+ * no file or it cannot be read. The caller decides; nothing here turns a
+ * missing record into no lines.
+ */
+async function rolloutRead(file) {
+  if (file === undefined) return { file, error: 'no rollout file for the conversation' };
+  let text;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (error) {
+    return { file, error: error.message };
+  }
+  return {
+    file,
+    entries: text.split('\n').flatMap((raw) => {
+      try {
+        return [JSON.parse(raw)];
+      } catch {
+        return [];
+      }
+    }),
+  };
 }
 
 /** The texts of a rollout's user turns: `response_item` messages with `role: "user"`, their `input_text` blocks. */
@@ -911,8 +925,19 @@ test('a busy receiver is not interrupted: the kit types nothing, the work it was
     const found = await sessionIn(homeOf('mail-codex'), 'daily');
     return typeof found.session === 'string' ? found.session : undefined;
   }, () => whatIsUp(receiver));
-  const rollout = () => rolloutEntries(rolloutFilesOf(CODEX_SESSIONS, conversation)[0]);
-  const sentFrom = (await rollout()).length;
+  // An absence read from no record would pass on nothing, so the rollout has
+  // to be found, read and not empty before the send, and again after it.
+  const rolloutNow = () => rolloutRead(rolloutFilesOf(CODEX_SESSIONS, conversation)[0]);
+  const rollout = async (when) => {
+    const read = await rolloutNow();
+    assert.ok(read.error === undefined && read.entries.length > 0, `the Codex receiver's rollout ${when} could not be read, so nothing can be judged from it: ${read.file ?? `no file for ${conversation} under ${CODEX_SESSIONS}`}${read.error ? ` (${read.error})` : ' is empty'}`);
+    return read.entries;
+  };
+  await until('the Codex receiver\'s rollout, found and not empty', READY_MS, async () => {
+    const read = await rolloutNow();
+    return read.error === undefined && read.entries.length > 0 ? true : undefined;
+  }, () => whatIsUp(receiver));
+  const sentFrom = (await rollout('before the send')).length;
 
   // Mail arrives in the middle of it, with no `--interrupt`: the kit types
   // nothing, and nobody interrupts anybody. The answer has no word of an
@@ -960,7 +985,9 @@ test('a busy receiver is not interrupted: the kit types nothing, the work it was
 
   // Nothing interrupted the busy turn after the send, and no kit line went in:
   // the kit's part (R1). Orca's notice may be a user turn in it.
-  const after = (await rollout()).slice(sentFrom);
+  const whole = await rollout('after the work');
+  assert.ok(whole.length >= sentFrom, `the Codex receiver's rollout holds fewer entries after the send (${whole.length}) than before it (${sentFrom}), so it is not the same record`);
+  const after = whole.slice(sentFrom);
   const interrupted = after.filter(isInterrupted);
   assert.deepEqual(interrupted.map((entry) => entry.timestamp), [], `a send with no --interrupt should interrupt no turn: the rollout shows turn_aborted "interrupted" since the send.\n  ${rolloutTail(after)}`);
   const kitLines = codexUserTurns(after).filter((text) => KIT_LINE.test(text));
