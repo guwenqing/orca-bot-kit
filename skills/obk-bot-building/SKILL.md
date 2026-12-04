@@ -360,7 +360,7 @@ second for a temporary one.
 | On screen | Send | Which is | Proven on |
 |---|---|---|---|
 | Claude Code's trust list | `\x1b[B\r` | down, return: off **No, exit** | Claude Code 2.1.283 |
-| Its `This folder is part of the repository at:` row | `\x1b[B\r` only for your own bots folder, below | **Yes, I trust this folder and its repository** | Not yet proven: seen on 2.1.336, not answered (#877) |
+| Its repository row | `\x1b[B\r` only for your bots folder, below | yes | Not yet proven (#877) |
 | Codex's `Trust this folder?` | `\r` | return: it starts on yes | Codex 0.160.0 |
 | Codex's hooks review | `obk session trust-hooks`, `obk temp trust-hooks` | trust | Codex 0.160.0 |
 | Codex's `Where should the new conversation run?` | `\r` | **Current checkout** | Codex 0.160.0 |
@@ -375,7 +375,8 @@ moved, go to the answer with the arrows, then return. Never a digit and then
 return: on Codex's update offer that took the highlighted **Update now**,
 whatever the digit was. Codex's trust said `1. Yes, continue` on older
 versions.
-Claude Code's repository row trusts the whole repository, as Codex's trust does.
+Claude Code's repository row, `This folder is part of the repository at:` (2.1.336), with
+**Yes, I trust this folder and its repository**, trusts the whole repository, as Codex's does.
 Answer it only when the path under it is exactly the `--bots` folder of your
 own fleet (`/var/…` and `/private/var/…` are one path). Send no keys, and take
 the screen to the user, for any other repository, for options in another place,
