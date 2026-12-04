@@ -1,4 +1,4 @@
-// `obk message`: one session writing to another (PRD 6.9, ADR 0062).
+// `obk message`: one session writing to another (PRD 6.9, ADR 0063).
 //
 // Two roads, and the bot never picks. Claude to Claude in the same approval
 // class is the harness's own messaging, which no command line can send for it —
@@ -10,9 +10,10 @@
 // refuses a send once the pane is gone. A Run survives the tab, the relaunch
 // and the restart, so a session's address is its Run (tech notes, section 1).
 //
-// One road and one signal (#555, ADR 0062): the letter goes into the
-// receiver's mailbox, and Orca's own notice tells the receiver to look once it
-// is idle. The kit types nothing into the receiver's tab, except the one
+// One road and one signal (#555, ADR 0063): the letter goes into the
+// receiver's mailbox, and Orca's own notice tells the receiver that mail waits.
+// Since Orca 1.4.246 Orca types it once it has seen the receiver idle or
+// working, so a working receiver can get it in its turn (#859). The kit types nothing into the receiver's tab, except the one
 // Escape a sender asks for with --interrupt. Orca gives no notice to a tab its
 // window has not loaded, so the send says when the receiver's is one (#579).
 
@@ -197,7 +198,7 @@ function noProject(to) {
  * session, with the letters in it, 24 hours after the last letter or read,
  * unless the session starts first (#820). The kit keeps no copy, writes
  * nothing to keep the mailbox, and opens no tab: it says so, with the command
- * that starts the session, on every Orca version (#841, ADR 0062).
+ * that starts the session, on every Orca version (#841, ADR 0063).
  */
 const noOpenTab = (to) => ({ noOpenTab: true, start: startCommand(to) });
 

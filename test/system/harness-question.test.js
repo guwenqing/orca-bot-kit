@@ -19,9 +19,12 @@
 // should the new conversation run?", which Orca reports the same way, no reason
 // and the tab idle (seen on a screen recording, session-identity.test.js).
 // With the menu up, `obk message send --interrupt` to that session must answer
-// that nothing was typed and why, and afterwards the menu must still be on
-// screen with no trace of the message in it: nothing answered it. Then the test answers
-// its own menu, and cleans up.
+// that nothing was typed and why, and afterwards no line of the kit's is in the
+// tab. Whether the menu is still up afterwards is printed, not judged: under R1
+// of the request notice-idle-or-working (#859, #864), Orca does not hold its
+// own notice while a Codex menu or question is on the screen, so Orca's notice
+// can answer the menu. That is a known limit of Orca's, not a key of the kit's.
+// Then the test answers its own menu when it is still up, and cleans up.
 //
 // Two things about today's Orca (1.4.212) shape how the test gets there, both
 // seen live. After Codex's folder trust is answered, Orca goes on naming
@@ -112,9 +115,10 @@ const ORCA = process.env.OBK_ORCA || '/Applications/Orca.app/Contents/Resources/
 const READY_MS = 180000;
 
 /**
- * How long the test watches the tab after the send before it says nothing
- * answered the menu. A line the kit had typed would be in the tab by the time
- * `obk` answered; this is for the screen to catch up with it.
+ * How long the test watches the tab after the send before it looks for a line
+ * of the kit's and whether the menu is still up. A line the kit had typed would
+ * be in the tab by the time `obk` answered; this is for the screen to catch up
+ * with it.
  */
 const SETTLE_MS = 5000;
 
@@ -424,23 +428,32 @@ test('a mail interrupt types nothing into a tab whose harness is asking its own 
     `the answer should say the tab is waiting on a question: ${JSON.stringify(sent)}`,
   );
 
-  // 3. Nothing answered the menu: it is still up, and the message is nowhere on
-  //    the screen. An Escape typed in is expected to close the menu (not seen
-  //    live), and a return would have picked option 1 and closed it.
+  // 3. No line of the kit's is in the tab: the message's subject is nowhere on
+  //    the screen. Whether the menu is still up is printed, not judged: Orca's
+  //    own notice can answer it (R1 of notice-idle-or-working, a known limit).
+  //    Orca's notice names no subject, so it cannot put the word there.
   await setTimeout(SETTLE_MS);
   const screen = screenOf(handle);
-  assert.ok(screen.includes(WHERE_TO_RUN), `the menu should still be up, nothing having answered it: ${screen.slice(0, 3000)}`);
   assert.ok(!screen.includes(SUBJECT_WORD), `no line of the kit's should be in the tab: ${screen.slice(0, 3000)}`);
+  t.diagnostic(screen.includes(WHERE_TO_RUN)
+    ? `after ${SETTLE_MS} ms the menu was still up: nothing answered it`
+    : `after ${SETTLE_MS} ms the menu was gone: the kit typed nothing (interrupted: false), so Orca's own notice is the likely key (R1, a known limit). The screen:\n  ${screen.slice(0, 3000)}`);
 
-  // 4. The test answers its own menu with keys, as it brought it up: `1`, then
-  //    a return on its own. Should the `1` already take the choice, the return
-  //    lands in the new conversation's empty input line, which should send
-  //    nothing (not seen live). Then it waits for the menu to go.
-  await pressIn(handle, '1');
-  await until(
-    `${handle} to start the new conversation`,
-    READY_MS,
-    async () => (screenOf(handle).includes(WHERE_TO_RUN) ? undefined : true),
-    () => whatIsUp(handle),
-  );
+  // 4. The test answers its own menu with keys, as it brought it up, when it is
+  //    still up: `1`, then a return on its own. Should the `1` already take the
+  //    choice, the return lands in the new conversation's empty input line,
+  //    which should send nothing (not seen live). Then it waits for the menu to
+  //    go. When the menu is gone already, it presses nothing: a `1` and a
+  //    return would go to Codex as a line of its own.
+  if (screenOf(handle).includes(WHERE_TO_RUN)) {
+    await pressIn(handle, '1');
+    await until(
+      `${handle} to start the new conversation`,
+      READY_MS,
+      async () => (screenOf(handle).includes(WHERE_TO_RUN) ? undefined : true),
+      () => whatIsUp(handle),
+    );
+  } else {
+    t.diagnostic('the menu was gone before the test answered it, so the test pressed nothing');
+  }
 });

@@ -248,7 +248,8 @@ Usage:
                    --subject <text> [--text <text> | --text-file <path>]
                    [--thread <id>] [--interrupt]
                             Put a message in that session's Orca mailbox. Orca
-                            tells it to look once it is idle. --interrupt is
+                            tells it that mail waits, once Orca has seen it
+                            idle or working. --interrupt is
                             for urgent mail: when the session is busy, the kit
                             presses Escape once in its tab first, to end its
                             turn, so it looks now. A message too long to travel
@@ -1377,6 +1378,13 @@ const noOpenTabWords = (where, start) =>
   `${where} has no open tab: it is paused, or its tab is gone. On Orca 1.4.262 and later, Orca can delete its mailbox, with the letters in it, 24 hours after the last letter or read, unless the session starts first. Start it:  ${start}`;
 
 /**
+ * The send's words for Orca's notice on a tab the window has loaded (#555).
+ * Since Orca 1.4.246 Orca types it when it has seen the receiver idle or
+ * working, not only once it is idle (#859, ADR 0063).
+ */
+const NOTICE_LOOK = "it is in its Orca mailbox, and Orca's own notice tells it to look";
+
+/**
  * What the send says after `sent`: the road it took, and what the interrupt
  * came to when one was asked for (#555).
  */
@@ -1384,7 +1392,7 @@ function sentLines(answer, where) {
   const road = noticeLines(answer);
   if (answer.interrupted === true) {
     return [
-      ...(road.length === 1 ? [road[0].replace('once it is idle', 'now')] : road),
+      ...(road.length === 1 && road[0].includes(NOTICE_LOOK) ? [`             ${NOTICE_LOOK} now.`] : road),
       `             it was busy, so the kit pressed Escape once in its tab to end its turn.${answer.to.harness === 'codex' ? ' Codex keeps a command it was running as a background terminal after an Escape.' : ''}`,
     ];
   }
@@ -1413,7 +1421,7 @@ function noticeLines(answer) {
   if (answer.loadTrouble !== undefined) {
     return [`             it is in its Orca mailbox. The kit could not tell whether the Orca window has loaded its tab (${answer.loadTrouble}), and Orca tells it of the letter only once the window has loaded the tab.`];
   }
-  return ["             it is in its Orca mailbox, and Orca's own notice tells it to look once it is idle."];
+  return [`             ${NOTICE_LOOK}. Orca types that notice into its tab once Orca has seen it idle or working since Orca last started, so a working receiver can get it in its running turn.`];
 }
 
 /**

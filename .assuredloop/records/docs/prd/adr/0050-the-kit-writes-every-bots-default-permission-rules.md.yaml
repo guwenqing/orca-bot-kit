@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-50
     kind: choice
-    text_sha256: b8198a73378684a3f6b51d57753947527d71d79778745fa4f16f0ae8e41c7084
+    text_sha256: f5dcda731100f0022586bb3109b3d82085fda3786ac5a873b6876f92187b8648
     display: "ADR-50 (0, ADR 0050: The kit writes every bot's default permission rules, with nobody asked)"

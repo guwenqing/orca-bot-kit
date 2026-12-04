@@ -1,0 +1,106 @@
+schema: assuredloop/1
+request: notice-idle-or-working
+tier: "1"
+status: concluded
+sources:
+  - file: 2026-12-04-owner-words.md
+    kind: owner-words
+    sha256: 20222712882d835833d4fa7979211553b102a235a7280fc2f83406e7ca696ce6
+    taken: 2026-12-04T01:29Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: 1a2386e5fc4ae211248097ed924755cf4f8604cda0ab57d64b624760a0fad33d
+    title: Orca's notice comes when Orca has seen the receiver idle or working
+signoff:
+  - id: S1
+    file: 2026-12-04-signoff.md
+    sha256: 5282866079cb52345106fda658ac20e11f0052130a247bd2d484188aa3b91281
+    signed: 2026-12-04T01:30Z
+    source: the owner's message in the kit-dev/architect session, 2026-12-03 20:26:37 EST (session transcript time), answering the architect's message of about 20:23 EST
+    words: 第二个问题选1
+    presented: The R1 paragraph of the request, word for word, in English, after a full explanation in Chinese of the three options (1 change the promise to Orca's behaviour with the Codex-menu risk as a known limit; 2 the same plus a public report to Orca; 3 the kit holds letters itself). The heading line of R1 is the developer's label for the paragraph and was not shown.
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 1, sha256: 1a2386e5fc4ae211248097ed924755cf4f8604cda0ab57d64b624760a0fad33d }
+decisions: []
+tasks: []
+bindings:
+  - { holder: notice-idle-or-working/R1, link: from, target: notice-idle-or-working/2026-12-04-owner-words.md, holder_sha256: 1a2386e5fc4ae211248097ed924755cf4f8604cda0ab57d64b624760a0fad33d, target_sha256: 20222712882d835833d4fa7979211553b102a235a7280fc2f83406e7ca696ce6 }
+  - { holder: KIT-36, link: serves, target: notice-idle-or-working/R1, holder_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed, target_sha256: 1a2386e5fc4ae211248097ed924755cf4f8604cda0ab57d64b624760a0fad33d, target_version: 1 }
+  - { holder: ADR-63, link: decides, target: KIT-36, holder_sha256: 0fc66ea917bbf8921e3f2a4551d95f9898789ef33878a8a429661705cdf19106, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed, judgement: J7 }
+  - { holder: ADR-63, link: decides, target: KIT-56, holder_sha256: 0fc66ea917bbf8921e3f2a4551d95f9898789ef33878a8a429661705cdf19106, target_sha256: 0b92e973ba8cba397f1534641a73f8250499c0570aa2a4ff5f4292f2fb31f311, judgement: J7 }
+  - { holder: ADR-63, link: decides, target: native-road-only-when-listed/R1, holder_sha256: 0fc66ea917bbf8921e3f2a4551d95f9898789ef33878a8a429661705cdf19106, target_sha256: b44d75626a28bd4698a14de2c03dcb969657ae8aa2aefb7659d600274f532593, target_version: 1, judgement: J7 }
+  - { holder: ADR-63, link: decides, target: mail-no-open-tab/R1, holder_sha256: 0fc66ea917bbf8921e3f2a4551d95f9898789ef33878a8a429661705cdf19106, target_sha256: 321c24e08cfc90289fe585d8786990d87c687afc3869378ba98731a0466edcac, target_version: 1, judgement: J7 }
+  - { holder: ADR-63, link: decides, target: notice-idle-or-working/R1, holder_sha256: 0fc66ea917bbf8921e3f2a4551d95f9898789ef33878a8a429661705cdf19106, target_sha256: 1a2386e5fc4ae211248097ed924755cf4f8604cda0ab57d64b624760a0fad33d, target_version: 1, judgement: J7 }
+  - { holder: ADR-63, link: supersedes, target: ADR-62, holder_sha256: 0fc66ea917bbf8921e3f2a4551d95f9898789ef33878a8a429661705cdf19106, target_sha256: 3a5bbb88dfac366f747c187819bfa520d3abb25b81551bca24ffb0f40bfb617b, judgement: J7 }
+judgements:
+  - id: J1
+    hint: adr-changed
+    on: ADR-15
+    reason: "Only a citation changed: (superseded, now ADR 0062) became (superseded, now ADR 0063), as ADR 0063 replaces ADR 0062. Its decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0015-three-approval-levels-auto-by-default.md, text_sha256: afe06d0e57f180aa9455d68e6671e0344dfbcdc1597acba605b0259958ffad82, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-04T02:17Z
+  - id: J2
+    hint: adr-changed
+    on: ADR-50
+    reason: "Only a citation changed: (superseded, now ADR 0062) became (superseded, now ADR 0063), as ADR 0063 replaces ADR 0062. Its decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0050-the-kit-writes-every-bots-default-permission-rules.md, text_sha256: 738363dbf4f02f2617ed034a67ac4d6f34eb90a8aca23a2ff8f2c7a5fa40cd3b, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-04T02:17Z
+  - id: J3
+    hint: adr-changed
+    on: ADR-57
+    reason: "Only a citation changed: (superseded, now ADR 0062) became (superseded, now ADR 0063), as ADR 0063 replaces ADR 0062. Its decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0057-orca-is-the-host.md, text_sha256: 20dba7fab2b6bde39bca9600c580638ca7431b68423eb0dae49ab2a79640e283, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-04T02:17Z
+  - id: J4
+    hint: adr-changed
+    on: ADR-62
+    reason: "ADR 0062 is superseded by ADR 0063: only its two status lines, its marker and the citation forms of an accepted record changed, as the repo's rule for a superseded record says. Its decision text is unchanged."
+    files:
+      - { file: docs/prd/adr/0062-messaging-transport.md, text_sha256: e75a589e6d5d3f4c0a982146dc9462de38b2b236a4d7b7b7f97e6c6e97b04167, status_sha256: 2678c7f66ab18188fc84e7c5bb36251210172925c64cfa33dc6b4079ba72b434 }
+    recorded: 2026-12-04T02:17Z
+  - id: J5
+    hint: adr-governs
+    on: KIT-36
+    reason: "KIT-36 changed its sentence on Orca's notice to R1 of notice-idle-or-working and its arrows from ADR 0062 to ADR 0063. ADR 0032 (a native message outside the fleet is warned about) and ADR 0057 (Orca is the host) still hold for it: neither decides when Orca types its notice. ADR 0063 decides the new sentence."
+    message_sha256: [ c50342be2f643f743d8a2a817d7308fc18533f96634d4aef07d7560bb2d43a58, f6c3f58129e3a4731dfe9621502b82089c241ce968646f8c331a84ecdc64dd4b, 1a54d7c366467fdbd4872f77d5cdbe8bde76d84915f5316ddbbf0632813bff51 ]
+    keeps:
+      - { id: KIT-36, sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed }
+      - { id: ADR-32, sha256: 904f00d9669b08e1fad6bdde4d91a68fb91e4015634f47213edce375e1568440 }
+      - { id: ADR-57, sha256: 3e388cd0921e65e23af453c11ffb80a1d7cd6beec30b3a743fa4a3b7a56e2ec2 }
+      - { id: ADR-63, sha256: 3e57453ff5a95315537f0192e995c1a952330870c648e56fe45fcc6b2c0cda89 }
+    recorded: 2026-12-04T02:17Z
+  - id: J6
+    hint: adr-governs
+    on: KIT-56
+    reason: KIT-56 changed only its arrow from ADR 0062 to ADR 0063. ADR 0063 carries the Decision on a session with no open tab from ADR 0062 unchanged.
+    message_sha256: [ 1a54d7c366467fdbd4872f77d5cdbe8bde76d84915f5316ddbbf0632813bff51 ]
+    keeps:
+      - { id: KIT-56, sha256: 0b92e973ba8cba397f1534641a73f8250499c0570aa2a4ff5f4292f2fb31f311 }
+      - { id: ADR-63, sha256: 3e57453ff5a95315537f0192e995c1a952330870c648e56fe45fcc6b2c0cda89 }
+    recorded: 2026-12-04T02:17Z
+  - { id: J7, hint: holder-changed, on: ADR-63, reason: "ADR 0063 changed after its first index only in one Context paragraph: the review of PR #876 asked that the #864 timeout and Escape explanation be marked as worked out, not seen. Nothing it decides changed. It still decides KIT-36, KIT-56, native-road-only-when-listed/R1, mail-no-open-tab/R1 and notice-idle-or-working/R1, and it still supersedes ADR 0062.", recorded: 2026-12-04T02:34Z }
+  - id: J8
+    hint: adr-governs
+    on: KIT-36
+    reason: "KIT-36 changed its sentence on Orca's notice to R1 of notice-idle-or-working and its arrows from ADR 0062 to ADR 0063. ADR 0032 (a native message outside the fleet is warned about) and ADR 0057 (Orca is the host) still hold for it: neither decides when Orca types its notice. ADR 0063 decides the new sentence; its later change marks part of its Context as worked out and changes no decision."
+    message_sha256: [ c50342be2f643f743d8a2a817d7308fc18533f96634d4aef07d7560bb2d43a58, f6c3f58129e3a4731dfe9621502b82089c241ce968646f8c331a84ecdc64dd4b, 1a54d7c366467fdbd4872f77d5cdbe8bde76d84915f5316ddbbf0632813bff51 ]
+    keeps:
+      - { id: KIT-36, sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed }
+      - { id: ADR-32, sha256: 904f00d9669b08e1fad6bdde4d91a68fb91e4015634f47213edce375e1568440 }
+      - { id: ADR-57, sha256: 3e388cd0921e65e23af453c11ffb80a1d7cd6beec30b3a743fa4a3b7a56e2ec2 }
+      - { id: ADR-63, sha256: 0fc66ea917bbf8921e3f2a4551d95f9898789ef33878a8a429661705cdf19106 }
+    recorded: 2026-12-04T02:34Z
+  - id: J9
+    hint: adr-governs
+    on: KIT-56
+    reason: KIT-56 changed only its arrow from ADR 0062 to ADR 0063. ADR 0063 carries the Decision on a session with no open tab from ADR 0062 unchanged; its later change marks part of its Context as worked out and changes no decision.
+    message_sha256: [ 1a54d7c366467fdbd4872f77d5cdbe8bde76d84915f5316ddbbf0632813bff51 ]
+    keeps:
+      - { id: KIT-56, sha256: 0b92e973ba8cba397f1534641a73f8250499c0570aa2a4ff5f4292f2fb31f311 }
+      - { id: ADR-63, sha256: 0fc66ea917bbf8921e3f2a4551d95f9898789ef33878a8a429661705cdf19106 }
+    recorded: 2026-12-04T02:34Z

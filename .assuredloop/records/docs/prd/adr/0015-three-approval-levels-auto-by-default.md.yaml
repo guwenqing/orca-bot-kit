@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-15
     kind: choice
-    text_sha256: e5aba56492052698176e6a790c268198def0ed3d2adc4903bb9f3e2c8202a0a7
+    text_sha256: a005e63ca2a48c3a1682bbecf6be0638d32def014118f02b07e2a6de4738b1e6
     display: "ADR-15 (0, ADR 0015: Three approval levels, `auto` by default, and Codex sessions keep network access)"
