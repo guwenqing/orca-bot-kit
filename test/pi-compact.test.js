@@ -659,6 +659,12 @@ describe('obk session compact on a Pi session types /compact and is confirmed by
     });
   }
 
+  // "At once" is held by the reads, not by the clock (#879). The kit waits
+  // out a busy screen by reading it again until a read shows Pi at rest (B1,
+  // B3), so a wait-out on these screens shows as more reads before the first
+  // key than a screen of Pi plainly at rest gets. The yardstick is the bot's
+  // other session, review, on PI_IDLE in the same fleet, stopped by Pi's
+  // at-work row once its first key is in (as W1), so it costs a few calls.
   for (const { screen, what } of [
     { screen: PI_SUMMARY_IN_CHAT, what: 'a row "── Summary ──…" in the chat above the box, as a compaction\'s summary may draw, the box\'s top rule `─` alone' },
     { screen: PI_IDLE_DIVIDED, what: 'full-width dividers of `─` alone in the chat above the box, the box\'s top rule `─` alone, its editor empty' },
@@ -666,16 +672,24 @@ describe('obk session compact on a Pi session types /compact and is confirmed by
     it(`B2 ${what}: no sign of work, so /compact is typed at once and entered`, LIMIT, async (t) => {
       const box = await createSandbox(t);
       const { bots, record } = await piRunning(box);
-      await changeTab(box, (await liveTab(box, bots)).tabId, { screen, nextScreens: piScreensFor(PI_COMPACT_TYPED, PI_COMPACT_SPACED, PI_IDLE) });
+      const tab = await liveTab(box, bots);
+      await changeTab(box, tab.tabId, { screen, nextScreens: piScreensFor(PI_COMPACT_TYPED, PI_COMPACT_SPACED, PI_IDLE) });
+      const from = (await box.orca.calls()).length;
 
-      const started = Date.now();
       const { result, played } = await runPlaying(box, bots, { then: () => piCompacts(record) });
-      const took = Date.now() - started;
 
       answered(result, 'the compact');
       assert.ok(played, 'the premise: Pi wrote its compaction');
       assert.deepEqual(await sendsInto(box, bots), ENTERED);
-      assert.ok(took < 20_000, `nothing was waited out: it took ${took} ms`);
+      const reads = await readsBeforeFirstSend(box, tab.handle, from);
+
+      const rest = await liveTab(box, bots, 'review');
+      await changeTab(box, rest.tabId, { nextScreens: [piAtWorkCompact('/'), PI_IDLE] });
+      const restFrom = (await box.orca.calls()).length;
+      await compactOf(box, { session: 'review' });
+      const atRest = await readsBeforeFirstSend(box, rest.handle, restFrom);
+
+      assert.ok(reads <= atRest, `nothing was waited out: ${reads} read(s) came before the first key, and a screen of Pi plainly at rest gets ${atRest}`);
     });
   }
 
