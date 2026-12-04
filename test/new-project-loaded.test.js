@@ -749,8 +749,12 @@ const send = (box, to, more = []) => box.run([
   '--subject', 'the staging host', '--text', 'It is down again.', ...more,
 ]);
 
-/** The ordinary line, for a receiver whose tab Orca has loaded. */
-const ORDINARY = "it is in its Orca mailbox, and Orca's own notice tells it to look once it is idle.";
+/**
+ * The ordinary line, for a receiver whose tab Orca has loaded: Orca types its
+ * notice once it has seen the receiver idle or working since it last started
+ * (notice-idle-or-working/R1, #859, #864).
+ */
+const ORDINARY = "it is in its Orca mailbox, and Orca's own notice tells it to look. Orca types that notice into its tab once Orca has seen it idle or working since Orca last started, so a working receiver can get it in its running turn.";
 
 /** Today's first line for an orphaned receiver (#579). */
 const FIRST_LINE = 'it is in its Orca mailbox, and it waits there: Orca lists its tab as orphaned, because the Orca window has not loaded that tab, and Orca will not tell it of the letter until the window loads it.';

@@ -1,16 +1,21 @@
-// A system test, and the live check for #555: fleet mail has one road and one
-// signal, and `obk message send --interrupt` ends a busy receiver's turn so
-// that Orca's own doorbell comes at once. It runs against the real Claude Code
+// A system test, and the live check for #555 and for R1 of the request
+// notice-idle-or-working (#859, #864): fleet mail has one road and one signal,
+// and `obk message send --interrupt` ends a busy receiver's turn. It runs against the real Claude Code
 // and Codex in the real Orca on this machine. Run it alone with
 // `npm run test:system -- --yes test/system/mail-interrupt.test.js`;
 // `npm test` cannot, and no CI machine could.
 //
-// The rule under test (#555): `obk message send` puts the letter in the
-// receiver's Orca mailbox and types nothing into any tab. Orca's doorbell
-// tells the receiver when it is idle. With `--interrupt`, the kit first sends
-// one Escape into a busy receiver's tab, and the doorbell then comes at once
-// (the probe of 2026-10-11: about 1 s after the Escape on Claude Code, about
-// 2 s on Codex). This test judges the doorbell on both harnesses, in a night
+// The rule under test (#555, and R1 of notice-idle-or-working): `obk message
+// send` puts the letter in the receiver's Orca mailbox, and Orca's own notice
+// tells the receiver that mail waits. Since Orca 1.4.246, Orca types that
+// notice into the receiver's tab once it has seen the receiver idle or
+// working: a working Claude Code takes it at its next step (Claude Code queues
+// it), and a working Codex takes it into its running turn. The kit types
+// nothing else into the receiver's tab. With `--interrupt`, the kit first
+// sends one Escape into a busy receiver's tab, and then the letter. So this
+// test judges what the kit does, on both harnesses: it types nothing without
+// --interrupt, and its Escape ends the busy turn with --interrupt. When and
+// where Orca's notice lands is Orca's, and is printed, not judged. In a night
 // run only (the night gate below).
 //
 // Two busy receivers, one on each harness, side by side: `mail-claude/busy`
@@ -18,24 +23,30 @@
 // its start prompt gives it. Part way through the loop, each gets two letters:
 //
 //   1. WITHOUT --interrupt. The send says it went by the Orca mailbox. For
-//      QUIET_MS after it, while the loop runs: no user turn is written in the
-//      receiver's record (no kit line, and no Orca notice, since it is busy),
-//      the letter is not read, and the loop goes on. So the letter waits in
-//      the mailbox, and nothing was typed.
+//      QUIET_MS after it, while the loop runs, the kit has typed nothing:
+//      every user turn written in the receiver's record since the send is
+//      Orca's notice for its mailbox, no kit line is in the record or on the
+//      screen, and Claude Code shows no interrupt line. And nothing
+//      interrupted the busy turn: the loop goes on, and on Codex the rollout
+//      shows no `turn_aborted` with reason "interrupted" (Codex keeps a
+//      running command after a turn ends, so the loop alone does not show
+//      it). Under R1, Orca's notice may land in the busy turn (Codex: a user
+//      turn mid-turn; Claude Code: queued, taken at its next step), the
+//      receiver may read the letter, and Codex may end its turn by itself:
+//      all three are printed, not judged.
 //   2. WITH --interrupt. The send says it went, and that the receiver was
 //      busy, so the kit pressed Escape once in its tab. On Codex its output
 //      also names the background terminal Codex keeps a running command as.
 //      Then, within NOTICE_MS of the send, and well before the loop would
 //      have ended by itself, the busy turn is shown ended in the record:
 //        - Claude: Claude Code's own interrupt line, a user turn that starts
-//          "[Request interrupted by user" (e.g. "… for tool use]"). Then
-//          Orca's notice for the receiver's mailbox lands as a user turn
-//          after that line.
-//        - Codex: Orca's notice for the receiver's mailbox lands as a user
-//          turn, and the rollout shows a turn end between the send and the
-//          notice.
-//      Then the receiver reads both letters with `obk message check` (on
-//      Claude, the reading follows the notice).
+//          "[Request interrupted by user" (e.g. "… for tool use]"). Orca's
+//          notice is not required after that line: Claude Code can write the
+//          notice it queued in part 1 just before it (seen in #859: enqueue,
+//          then at the Escape the dequeue, the notice, the interrupt line).
+//        - Codex: the rollout shows a turn end after the send.
+//      Where each notice landed is printed. Then the receiver reads both
+//      letters with `obk message check`.
 //
 // **The busy Claude tab must be real after `obk up` alone.** Orca gives no
 // notice at all to a Claude tab it lists as orphaned (`tabId` "pty:<ptyId>",
@@ -90,7 +101,9 @@
 // in its bot folder: its loop's steps and its mail checks.
 //
 // What is OBSERVED, NOT JUDGED (printed as diagnostics): every send's output;
-// how long after the send Claude's interrupt line and each notice came; the
+// how long after the send Claude's interrupt line or Codex's turn end came;
+// whether Orca's notice came, and the letter was read, in part 1; where each
+// of Orca's notices landed in the record, against the turn's end; the
 // Claude tab's `tabId` and `orphaned` in Orca's listing (judged only as said
 // above); whether Codex's loop went on in a background terminal after the
 // Escape.
@@ -199,7 +212,7 @@ const ANSWER_MS = 240000;
 /** How long after a letter without --interrupt the busy receiver is watched for anything typed. */
 const QUIET_MS = 30000;
 
-/** How long after a letter with --interrupt the busy turn's end (Claude's interrupt line, Codex's notice) is given to land in the record, and on Claude the notice after that line. */
+/** How long after a letter with --interrupt the busy turn's end (Claude's interrupt line, Codex's turn end) is given to land in the record. */
 const NOTICE_MS = 90000;
 
 /**
@@ -525,6 +538,9 @@ function tailOf(entries, count = 20) {
 /** Codex's turn ends in a rollout: `event_msg`s by their type. */
 const isTurnEnd = (entry) => entry?.type === 'event_msg' && ['task_complete', 'turn_complete', 'turn_aborted'].includes(entry.payload?.type);
 
+/** A Codex turn ended by an interrupt: `event_msg/turn_aborted` with `reason: "interrupted"` (tech notes, section 3). */
+const isInterrupted = (entry) => entry?.type === 'event_msg' && entry.payload?.type === 'turn_aborted' && entry.payload?.reason === 'interrupted';
+
 // ------------------------------------------------------------- the fleet
 
 /** How a bot here starts the kit: by the variable its launch line set, this checkout's CLI (#220). */
@@ -605,10 +621,11 @@ async function together(t, cases) {
 // ------------------------------------------------------------- the case
 
 /**
- * One busy receiver: a letter without --interrupt, which waits and types
- * nothing; then one with --interrupt, which ends the busy turn. Orca's notice
- * then comes at once, and both letters are read. On Claude, the tab is first
- * read in Orca's listing (the header says why, #561).
+ * One busy receiver: a letter without --interrupt, for which the kit types
+ * nothing and the busy turn goes on; then one with --interrupt, which ends the
+ * busy turn; and both letters are read. Orca's notices are printed, not
+ * judged (R1 of notice-idle-or-working). On Claude, the tab is read in Orca's
+ * listing before the wait for the letters (the header says why, #561).
  */
 async function busyCase(t, { bots, title, harness, handle, recordOf, mailbox, stepsFile, mailFile, screen, from, to }) {
   await until(`${title} to be part way through its loop`, READY_MS, async () => ((await readFile(stepsFile, 'utf8').catch(() => '')).includes(PART_WAY) ? true : undefined), () => whatIsUp(handle), screen);
@@ -620,18 +637,25 @@ async function busyCase(t, { bots, title, harness, handle, recordOf, mailbox, st
   const loopStarted = (Number(first[1]) - 1) * 1000;
   const record = () => entriesOf(recordOf());
 
-  // 1. Without --interrupt: the letter waits, and nothing is typed.
+  // 1. Without --interrupt: the kit types nothing, and the busy turn goes on.
+  // Orca's notice may land in the turn, and the letter may be read (R1).
   const quiet = { subject: `the ${harness} quiet report`, word: harness === 'claude' ? 'GANNET-5150' : 'BITTERN-6271' };
   const sinceQuiet = Date.now() - 1000;
   const stepsBefore = await stepsIn(stepsFile);
   const quietSaid = send(bots, { to, from, ...quiet });
   t.diagnostic(`${title}: the send without --interrupt said:\n  ${quietSaid.trim().replaceAll('\n', '\n  ')}`);
+  const isNotice = (turn) => turn.text.includes(`orchestration check --run ${mailbox}`);
   const quietEnd = Date.now() + QUIET_MS;
   while (Date.now() < quietEnd) {
     await screen();
-    const turns = userTurnsOf(harness, record()).filter((turn) => turn.at >= sinceQuiet);
-    assert.deepEqual(turns.map((turn) => turn.text), [], `${title}: nothing typed into the busy receiver after a send without --interrupt: no user turn in its record.\n  ${tailOf(record())}`);
-    assert.ok(!(await mailReadIn(mailFile)).includes(quiet.word), `${title}: the letter waits in the mailbox while the receiver is busy; it was read already`);
+    const entries = record();
+    const turns = userTurnsOf(harness, entries).filter((turn) => turn.at >= sinceQuiet);
+    assert.deepEqual(turns.filter((turn) => !isNotice(turn)).map((turn) => turn.text), [], `${title}: nothing typed into the busy receiver after a send without --interrupt but Orca's notice: every user turn since the send is Orca's notice for its mailbox.\n  ${tailOf(entries)}`);
+    assert.ok(!turns.some((turn) => KIT_LINE.test(turn.text)), `${title}: a kit line is in the record.\n  ${tailOf(entries)}`);
+    if (harness === 'codex') {
+      const aborted = entries.filter((entry) => isInterrupted(entry) && atOf(entry) >= sinceQuiet);
+      assert.deepEqual(aborted.map((entry) => entry.payload?.reason), [], `${title}: nothing interrupted the busy turn after a send without --interrupt: no turn_aborted "interrupted" in the rollout since the send.\n  ${tailOf(entries)}`);
+    }
     const rows = rowsOf(handle) ?? [];
     assert.ok(!rows.some((row) => KIT_LINE.test(row)), `${title}: a kit line is on the screen:\n  ${rows.join('\n  ')}`);
     await setTimeout(2000);
@@ -639,6 +663,14 @@ async function busyCase(t, { bots, title, harness, handle, recordOf, mailbox, st
   const stepsAfter = await stepsIn(stepsFile);
   assert.ok(stepsAfter > stepsBefore, `${title}: the loop went on through the send without --interrupt (${stepsBefore} steps, then ${stepsAfter})`);
   assert.ok(stepsAfter < LOOP_STEPS, `${title}: the loop is still running, so the receiver was busy all along (${stepsAfter} of ${LOOP_STEPS} steps)`);
+  const quietNotices = noticesIn(harness, record(), { since: sinceQuiet, mailbox });
+  if (harness === 'codex') {
+    // A turn Codex ends by itself, after Orca's notice steered it, is Codex's,
+    // not the kit's: printed, not judged.
+    const ended = record().filter((entry) => isTurnEnd(entry) && atOf(entry) >= sinceQuiet);
+    t.diagnostic(`${title}: in the ${QUIET_MS / 1000} s after the send without --interrupt, the rollout shows ${ended.length === 0 ? 'no turn end' : `turn ends: ${ended.map((entry) => entry.payload?.type).join(', ')}`}`);
+  }
+  t.diagnostic(`${title}: in the ${QUIET_MS / 1000} s after the send without --interrupt, Orca's notice ${quietNotices.length === 0 ? 'wrote no user turn in the record' : `came as a user turn ${Math.round((quietNotices[0].at - sinceQuiet) / 1000)} s after the send`}, and the letter was ${(await mailReadIn(mailFile)).includes(quiet.word) ? 'read' : 'not read'}`);
 
   // 2. With --interrupt: the turn ends, and Orca's notice comes.
   const urgent = { subject: `the ${harness} urgent report`, word: harness === 'claude' ? 'PETREL-7382' : 'SHRIKE-8493' };
@@ -656,18 +688,15 @@ async function busyCase(t, { bots, title, harness, handle, recordOf, mailbox, st
     const interrupted = await until(`${title}'s record to show its busy turn interrupted after the send with --interrupt`, NOTICE_MS, async () => userTurnsOf(harness, record()).find((turn) => turn.at >= sinceUrgent && CLAUDE_INTERRUPTED.test(turn.text)), () => `\n  the record's tail:\n  ${tailOf(record())}${whatIsUp(handle)}`, screen);
     t.diagnostic(`${title}: Claude Code's interrupt line ("${interrupted.text}") came ${Math.round((interrupted.at - sinceUrgent) / 1000)} s after the send with --interrupt`);
     assert.ok(interrupted.at < naturalEnd - 30000, `${title}: the busy turn was interrupted well before the loop would have ended by itself (interrupt at ${new Date(interrupted.at).toISOString()}, the loop's own end about ${new Date(naturalEnd).toISOString()})`);
-    // Then Orca's notice, after that line. Orca gives an orphaned Claude tab
-    // none, so the tab is read in the listing first (#561; the header says why).
+    // Orca gives an orphaned Claude tab no notice, so the tab is read in the
+    // listing before the wait for the letters (#561; the header says why).
     claudeTabInTheGraph(t, title, handle);
-    const notice = await until(`${title}'s record to show Orca's notice after its interrupt line`, NOTICE_MS, async () => noticesIn(harness, record(), { since: sinceUrgent, mailbox }).find((turn) => turn.index > interrupted.index), () => `\n  Orca lists its tab as ${JSON.stringify(listingOf(handle))}.\n  the record's tail:\n  ${tailOf(record())}${whatIsUp(handle)}`, screen);
-    t.diagnostic(`${title}: Orca's notice came ${Math.round((notice.at - sinceUrgent) / 1000)} s after the send with --interrupt; Orca lists its tab as ${JSON.stringify(listingOf(handle))}`);
   } else {
-    const notice = await until(`${title}'s record to show Orca's notice after the interrupt`, NOTICE_MS, async () => noticesIn(harness, record(), { since: sinceUrgent, mailbox })[0], () => `\n  the record's tail:\n  ${tailOf(record())}${whatIsUp(handle)}`, screen);
-    t.diagnostic(`${title}: Orca's notice came ${Math.round((notice.at - sinceUrgent) / 1000)} s after the send with --interrupt`);
-    assert.ok(notice.at < naturalEnd - 30000, `${title}: the notice came well before the loop would have ended by itself, so the busy turn was ended (notice at ${new Date(notice.at).toISOString()}, the loop's own end about ${new Date(naturalEnd).toISOString()})`);
-    const entries = record();
-    const ended = entries.slice(0, notice.index).filter((entry) => isTurnEnd(entry) && atOf(entry) >= sinceUrgent);
-    assert.ok(ended.length > 0, `${title}: the rollout shows the busy turn's end between the send with --interrupt and the notice.\n  ${tailOf(entries)}`);
+    // The busy turn ended: a turn end in the rollout after the send.
+    const ended = await until(`${title}'s rollout to show its busy turn ended after the send with --interrupt`, NOTICE_MS, async () => record().find((entry) => isTurnEnd(entry) && atOf(entry) >= sinceUrgent), () => `\n  the record's tail:\n  ${tailOf(record())}${whatIsUp(handle)}`, screen);
+    const endedAt = atOf(ended);
+    t.diagnostic(`${title}: the rollout's turn end (${ended.payload?.type}) came ${Math.round((endedAt - sinceUrgent) / 1000)} s after the send with --interrupt`);
+    assert.ok(endedAt < naturalEnd - 30000, `${title}: the busy turn ended well before the loop would have ended by itself (turn end at ${new Date(endedAt).toISOString()}, the loop's own end about ${new Date(naturalEnd).toISOString()})`);
   }
 
   // 3. Both letters are read, with obk message check.
@@ -675,13 +704,22 @@ async function busyCase(t, { bots, title, harness, handle, recordOf, mailbox, st
     const text = await mailReadIn(mailFile);
     return text.includes(quiet.word) && text.includes(urgent.word) ? true : undefined;
   }, () => `\n  the record's tail:\n  ${tailOf(record())}${whatIsUp(handle)}`, screen);
+  // Where Orca's notices landed: printed, not judged (R1).
+  const entries = record();
+  const marks = [
+    ...noticesIn(harness, entries, { since: sinceQuiet, mailbox }).map((turn) => ({ index: turn.index, what: `Orca's notice, ${Math.round((turn.at - sinceQuiet) / 1000)} s after the first send` })),
+    ...(harness === 'claude'
+      ? userTurnsOf(harness, entries).filter((turn) => turn.at >= sinceUrgent && CLAUDE_INTERRUPTED.test(turn.text)).map((turn) => ({ index: turn.index, what: 'Claude Code\'s interrupt line' }))
+      : entries.flatMap((entry, index) => (isTurnEnd(entry) && atOf(entry) >= sinceQuiet ? [{ index, what: `a turn end (${entry.payload?.type})` }] : []))),
+  ].sort((a, b) => a.index - b.index);
+  t.diagnostic(`${title}: in its record, in order: ${marks.map((mark) => mark.what).join('; ') || 'no notice and no turn end'}`);
   const later = await stepsIn(stepsFile);
   t.diagnostic(`${title}: the loop had written ${later} of ${LOOP_STEPS} steps when both letters were read${harness === 'codex' ? ' (a loop that went on after the Escape is the background terminal)' : ''}`);
 }
 
 // ------------------------------------------------------------- the test
 
-test('one road and one signal: a busy receiver gets nothing typed without --interrupt, and --interrupt ends its turn and Orca\'s notice comes (only in a night run that names this file)', async (t) => {
+test('one road and one signal: the kit types nothing into a busy receiver without --interrupt and its turn goes on, and --interrupt ends its turn, and both letters are read (only in a night run that names this file)', async (t) => {
   // The night gate (the header says why): the whole live part, from before
   // the bots folder is made, runs only in a night run that names this file.
   const now = new Date();
