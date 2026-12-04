@@ -1,0 +1,19 @@
+schema: assuredloop/1
+request: notice-idle-or-working
+tier: "1"
+status: open
+sources:
+  - file: 2026-12-04-owner-words.md
+    kind: owner-words
+    sha256: 20222712882d835833d4fa7979211553b102a235a7280fc2f83406e7ca696ce6
+    taken: 2026-12-04T01:29Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: 1a2386e5fc4ae211248097ed924755cf4f8604cda0ab57d64b624760a0fad33d
+    title: Orca's notice comes when Orca has seen the receiver idle or working
+signoff: []
+decisions: []
+tasks: []
+bindings:
+  - { holder: notice-idle-or-working/R1, link: from, target: notice-idle-or-working/2026-12-04-owner-words.md, holder_sha256: 1a2386e5fc4ae211248097ed924755cf4f8604cda0ab57d64b624760a0fad33d, target_sha256: 20222712882d835833d4fa7979211553b102a235a7280fc2f83406e7ca696ce6 }
