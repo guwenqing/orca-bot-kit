@@ -128,10 +128,13 @@ and 8 for messaging (L1 to L8). Of the messaging checks, on 2026-12-07
 (kit-dev/comms-live, Orca 1.4.295, obk 0.44.1):
 
 - Seen: a raw `orca orchestration send --to bot:<name>` from an obk tab reaches
-  a bot, and the bot's answer comes back to the obk session's Run mailbox (L1,
-  first part).
-- Seen: a bot whose command stops on an approval card gives the asker "ended
-  its turn without answering".
+  a bot (L1, steps 1 and 2).
+- Seen: the bot's first command stopped on an approval card, and Orca's
+  automatic notice "ended its turn without answering" came back to the obk
+  session's Run mailbox, where `obk message check` read it. The bot's own
+  question and the obk session's reply (L1, steps 3 to 6) did not run. A
+  reply from a bot to an obk session was seen earlier, in trial 3 (messaging
+  study, section 3.5).
 - Different from the study (L6): obk 0.44.1 carries no mail between two Claude
   sessions of one approval class through Orca, and names Claude Code's own
   messaging for them.
@@ -163,36 +166,24 @@ bots, and the kit becomes their add-on: the part that gives every obk feature
 and every fleet scenario that Orca's bots lack, in the same way or in another
 way (the owner, 2026-12-06, #900).
 
-On Orca's own bots:
+On Orca's own bots, a bot is an Orca bot, and its home is the folder that Orca
+keeps for it. The kit makes no folder project for it. A bot's long-lived work
+runs in its chats, its temporary work in Orca workers under it, and its
+scheduled work in its Orca automations.
 
-- A bot is an Orca bot. Its home is the folder that Orca keeps for it, and the
-  kit makes no folder project for it.
-- A long-lived session is a chat of the bot: its Home Chat, or a side chat that
-  finds its role by its title. A long-lived role on another agent or another
-  model is a bot of its own. (The architect, #900; the owner may overrule.)
-- A temporary session is an Orca worker under the bot, in the bot's own
-  workspace, on the agent, model and effort that its role names.
-- A scheduled job is an Orca automation of the bot, with its own agent, model
-  and effort, under the add-on's guard for runs (a lock, the night hours, a
-  backup).
-
-The design of the add-on and its parts, and the PRD's text, come in issues of
-their own after this record. The add-on covers each row of the study's feature
+How the roles map to chats, bots and workers, where a worker runs, and how the
+add-on guards a scheduled run are for the add-on's design, with the study's
+live checks. That design, its parts and the PRD's text come in issues of their
+own after this record. The add-on covers each row of the study's feature
 map and scenario map that Orca does not give itself, or names the loss the
 owner accepted for it.
 
 ### The move
 
 There is no pilot. The fleet moves once, when the add-on is complete and its
-live checks have passed (the owner, 2026-12-06). In order:
-
-1. The bots repo is cleared of what is not the way of working, from a list that
-   the owner approves. Nothing is deleted without the owner's yes.
-2. Each bot is created in Orca, with one press of Create by the owner, and the
-   add-on writes it.
-3. The kit's timers go off and are seen off before Orca's jobs go on.
-4. Bot Father moves last.
-5. obk stays installed as the way back.
+live checks have passed (the owner, 2026-12-06). obk stays installed as the
+way back. Nothing in the bots repo is deleted for the move without the owner's
+yes. The steps of the move are for the design.
 
 ### Repos
 
@@ -424,7 +415,7 @@ obk works as before, with no change from this record:
   from its start prompt where to clone.
 - Bad: the fleet depends on Orca's bots, a new and fast-moving part of Orca.
   Orca can change a bot's files, its chats or its rules for workers in any
-  release. The add-on checks for drift after each Orca update.
+  release. The add-on's design has to find such drift after each Orca update.
 - Bad: the owner presses Create for each bot at the move, about 12 times, and
   once for each new bot after it. Gap 1's changes need a click each time.
 - Bad: the trim of Claude's system prompt is lost on Orca's bots, so each Claude
