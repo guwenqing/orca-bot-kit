@@ -18,7 +18,7 @@ import { writePermissions } from './permissions.js';
 import { memoryFolderAtStart, memoryRefusal } from './memory.js';
 import { piTrouble } from './pi.js';
 import { addressOf, claudeTextFolder, HARNESSES, harnessOf, isAddressOf, isShortPrompt, kitFolders, launchCommand, lostToOwnSettings, mailboxStep, ownCli, reachesMail, remoteControlLaunched, sessionTrouble, setsSettings, shellWord, startPrompt, workDirOf } from './launch.js';
-import { asFolderProject, coordinatorOf, dropLeftGit, findProject, harnessInTab, loadInWindow, makeMailbox, makeProject, openTab, QUESTION_ON_SCREEN, retitleTab, RUN_GONE_WHY, runMissing, screenRows, shellInTab, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, tellWindow, typeIntoTab, useMailbox } from './orca.js';
+import { asFolderProject, coordinatorOf, dropLeftGit, findProject, frontOfTab, harnessInTab, loadInWindow, makeMailbox, makeProject, openTab, QUESTION_ON_SCREEN, retitleTab, RUN_GONE_WHY, runMissing, screenRows, shellInTab, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, tellWindow, typeIntoTab, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
 import { buildAgents, currentSystemFile, rulesStamp } from './rules.js';
 import { mainTextFor, pruneMainFiles, pruneOriginals, shapeOf } from './main-text.js';
@@ -26,6 +26,9 @@ import { linkSkills } from './skills.js';
 
 /** The one bot with a tab beside its sessions: the ops tab (PRD 6.2). */
 export const BOT_FATHER = 'bot-father';
+
+/** Why a session whose tab is open does not run (#886). */
+const SHELL_IN_FRONT = "its tab is open with only the tab's shell in front, so its harness quit or crashed";
 
 /** How long a harness is given to draw its first screen before the kit gives up on it. */
 const STARTUP_MS = 10000;
@@ -312,7 +315,13 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
     // is the session, and a title is only ever set. Nothing is typed into a tab
     // that is already there — the session is in the middle of its work.
     retitleTab(known.handle, tabTitle);
-    return entry({ ...known, title: tabTitle }, { bot: bot.name, name: session.name, created: false, noMailbox: lacksMailbox(home, session, harness) });
+    // But a tab is not a session: its harness can quit and leave the tab's
+    // shell in front (#232). Then nothing runs there, and the run says so
+    // rather than count it as up (#886). Still nothing is typed: the shell may
+    // hold a line of the user's, or stand in another folder. A front that
+    // cannot be read, or any program in front, is left as it was.
+    const down = frontOfTab(known.handle).front === 'shell' ? SHELL_IN_FRONT : undefined;
+    return entry({ ...known, title: tabTitle }, { bot: bot.name, name: session.name, created: false, noMailbox: lacksMailbox(home, session, harness), notRunning: down });
   }
 
   // Everything that can be refused is settled before Orca is asked for
@@ -1104,11 +1113,13 @@ export const promptPath = (bots, bot, session) =>
 export const oldPromptPath = (bots, bot, session) =>
   path.join(`${bots}.prompts`, `${encodeURIComponent(bot)}.${encodeURIComponent(session)}.txt`);
 
-function entry(tab, { bot, name, created, running = false, blockedReason, promptReceived, promptFile, resumed, noConversation, harnessChanged, ranOn, unclaimed, noMailbox = false, lost = [], memoryUnread, remoteControl, listLine, listLineTrouble, restartLine, restartLineTrouble, notLaunched }) {
+function entry(tab, { bot, name, created, running = false, blockedReason, promptReceived, promptFile, resumed, noConversation, harnessChanged, ranOn, unclaimed, noMailbox = false, lost = [], memoryUnread, remoteControl, listLine, listLineTrouble, restartLine, restartLineTrouble, notLaunched, notRunning }) {
   const made = { bot, name, title: tab.title, tabId: tab.tabId, terminal: tab.handle, created, harnessStarted: running };
   // A tab whose shell was not ready for the launch line, and why: nothing was
   // typed into it (#498).
   if (notLaunched !== undefined) Object.assign(made, { launched: false, notLaunched });
+  // A tab that was there with no harness running in it, and why (#886).
+  if (notRunning !== undefined) made.notRunning = notRunning;
   // Whether this run picked the session up where it was or started a new one.
   // Only for a tab this run opened: a tab that was already there was left alone.
   if (resumed !== undefined) made.resumed = resumed;

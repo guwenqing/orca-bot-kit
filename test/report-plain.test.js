@@ -14,7 +14,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createSandbox, TAB_TITLES } from './helpers/cli.js';
+import { createSandbox, spellingsOf, TAB_TITLES } from './helpers/cli.js';
 
 /** Run `init` twice over, plainly and as JSON, and read both answers. */
 async function bothReports(box, state = {}) {
@@ -121,10 +121,12 @@ test('a blocked harness does not read like an unblocked one', async (t) => {
   );
 });
 
-for (const [label, state] of [
-  ['a harness that came up', {}],
-  ['a harness that never came up', { waitIdle: false }],
-  ['a harness waiting on something', { waitIdle: 'blocked' }],
+for (const [label, state, secondCode] of [
+  ['a harness that came up', {}, 0],
+  // #886: a harness that never came up leaves the tab's shell in front, so
+  // the second run, `up`, says the session is not running and exits 1.
+  ['a harness that never came up', { waitIdle: false }, 1],
+  ['a harness waiting on something', { waitIdle: 'blocked' }, 0],
 ]) {
   test(`the report of ${label} has no field it could not read`, async (t) => {
     // A report that reads a field by a name nothing carries any more prints
@@ -135,10 +137,19 @@ for (const [label, state] of [
     const first = await box.run(['init', '--bots', 'bots', '--harness', 'claude']);
     const second = await box.run(['up', '--bots', 'bots']);
 
-    for (const result of [first, second]) {
-      assert.equal(result.code, 0, result.stderr);
+    for (const [result, code] of [[first, 0], [second, secondCode]]) {
+      assert.equal(result.code, code, `${result.stdout}${result.stderr}`);
       assert.ok(!result.stdout.includes('undefined'), `nothing should be undefined, got: ${result.stdout}`);
       assert.ok(!result.stdout.includes('[object Object]'), `nothing half-printed, got: ${result.stdout}`);
+    }
+    if (secondCode === 1) {
+      // #886: the exit 1 is for the session that is not running, and the
+      // report says so and names its restart.
+      assert.match(second.stdout, /\b(?:not|isn't|no longer)\s+running\b|\bdown\b/i, `the report says the session is not running, got: ${second.stdout}`);
+      assert.ok(
+        spellingsOf(box.cli).some((cli) => second.stdout.includes(`${cli} restart `)),
+        `the report names the kit's own restart, got: ${second.stdout}`,
+      );
     }
   });
 }
