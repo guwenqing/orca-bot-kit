@@ -1,0 +1,8 @@
+schema: assuredloop/1
+file: docs/prd/adr/0064-the-fleet-moves-to-orcas-own-bots.md
+status: accepted
+paragraphs:
+  - id: ADR-64
+    kind: choice
+    text_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b
+    display: "ADR-64 (0, ADR 0064: Orca is the host, the fleet moves to Orca's own bots, and the kit becomes their add-on)"

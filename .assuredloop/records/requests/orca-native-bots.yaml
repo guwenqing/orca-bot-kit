@@ -17,3 +17,43 @@ decisions: []
 tasks: []
 bindings:
   - { holder: orca-native-bots/R1, link: from, target: orca-native-bots/2026-12-07-owner-words.md, holder_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_sha256: 86834b575fa960c49fa2d241b08aa0b79af6baac014bda5e222d4f13b76a60a5 }
+  - { holder: KIT-22, link: serves, target: orca-native-bots/R1, holder_sha256: bd9e40375ec99a721cf11df8f54242dcf2c1ddc997b8e484ebcc1341fbc286d7, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1 }
+  - { holder: ADR-64, link: decides, target: KIT-17, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: 3714d0013b07ef2b7fae1abc88873c889cce3538781526493de68aeb8dbc6749 }
+  - { holder: ADR-64, link: decides, target: KIT-22, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: bd9e40375ec99a721cf11df8f54242dcf2c1ddc997b8e484ebcc1341fbc286d7 }
+  - { holder: ADR-64, link: decides, target: KIT-28, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: ed0618c52bd0472ea1f1794670ac9af072023e2b2ed08b686dada9f22dfdce6e }
+  - { holder: ADR-64, link: decides, target: KIT-36, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed }
+  - { holder: ADR-64, link: decides, target: orca-native-bots/R1, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1 }
+  - { holder: ADR-64, link: supersedes, target: ADR-57, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: 67fbed6b59d2b806437ace5d971e302f2b94aab01d872b34d27bedd7c7307032 }
+  - { holder: ADR-64, link: source, target: orca-native-bots/R1, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1 }
+judgements:
+  - id: J1
+    hint: adr-changed
+    on: ADR-57
+    reason: "ADR-64 supersedes ADR-57. Only ADR-57's two status lines and its al marker changed to the superseded form, and its six '(superseded, now ADR 0063)' forms came out, as a superseded record's text asks (test/decision-records.test.js; as PR #876 did for ADR 0062). Its decision text is unchanged."
+    files:
+      - { file: docs/prd/adr/0057-orca-is-the-host.md, text_sha256: 546f19c427f713f3d2c7a040b445ce1f42a10d83e7f3dc15ddb3ee1b631003df, status_sha256: 26974f91c2962517bc03873023a0916f1c8fe4dcdac2d2406cc3d6d353730988 }
+    recorded: 2026-12-07T17:17Z
+  - id: J2
+    hint: adr-changed
+    on: ADR-58
+    reason: "Only the form after ADR-58's citation of ADR 0046 changed, from ADR 0057 to ADR 0064, the record in force at the end of the chain (AGENTS.md, #817). The decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0058-remote-control-is-on-for-every-claude-code-session.md, text_sha256: fea69d0496b7fe05944a35395d8977be8e7fcce9a638d3129b5e09f72a0e11aa, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-07T17:17Z
+  - id: J3
+    hint: adr-changed
+    on: ADR-63
+    reason: "Only the two forms after ADR-63's citations of ADR 0034 changed, from ADR 0057 to ADR 0064, the record in force at the end of the chain (AGENTS.md, #817). The decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0063-messaging-transport.md, text_sha256: 6d78f684d5742764132a40a9eb59a8900728586c863571b852175d62f1f92d5c, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-07T17:17Z
+  - id: J4
+    hint: adr-governs
+    on: KIT-22
+    reason: "ADR-58 still holds: KIT-22's sentence on Remote Control (#755) is unchanged, and ADR-64 carries over that every Claude Code session the kit starts has Remote Control on as ADR-58 records. ADR-64 holds: it is the record this change adds for KIT-22's new sentence and pointer."
+    message_sha256: [ fe7c90efa912958b86fc5541a328e353ffdfd8a4d773531f728cc3e8771e766d, 60c8ca7a0267262bea9fb4e19586459a7b0ea33e161f4a068fd3e87c07145b0a ]
+    keeps:
+      - { id: KIT-22, sha256: bd9e40375ec99a721cf11df8f54242dcf2c1ddc997b8e484ebcc1341fbc286d7 }
+      - { id: ADR-58, sha256: 14648dd3930cf09ea96cf171755be4cdff2dfdb0ee65837fd5537b17a2dbe78a }
+      - { id: ADR-64, sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b }
+    recorded: 2026-12-07T17:17Z

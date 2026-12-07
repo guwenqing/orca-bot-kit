@@ -1,8 +1,8 @@
 schema: assuredloop/1
 file: docs/prd/adr/0057-orca-is-the-host.md
-status: accepted
+status: superseded
 paragraphs:
   - id: ADR-57
     kind: choice
-    text_sha256: 3e388cd0921e65e23af453c11ffb80a1d7cd6beec30b3a743fa4a3b7a56e2ec2
+    text_sha256: 67fbed6b59d2b806437ace5d971e302f2b94aab01d872b34d27bedd7c7307032
     display: "ADR-57 (0, ADR 0057: Orca is the host)"
