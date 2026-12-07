@@ -42,7 +42,10 @@
 //       the Run and reads (#321). It waits for the turn a short time only. When
 //       the turn does not come, the book does not change, and the hook prints one
 //       plain line that names `<bot>/<S>` and the tab the book keeps (T1), with
-//       no stop order and no Orca call. When it comes, the book moves as in R2.
+//       no stop order and no Orca call, and asks the session to have Bot Father
+//       look at `<bot>/<S>`. It promises no later move: a clear in T0 then
+//       reports a new id that no session holds, and the kit records nothing
+//       (R6). When the turn comes, the book moves as in R2.
 //
 // The wording is not pinned beyond the names the requirement gives and the stop
 // orders it forbids. Every quiet or unchanged case stands beside a case in the
@@ -683,7 +686,7 @@ async function untilThere(file, ms, what) {
   }
 }
 
-test('R10 a message check of daily holds the mailbox turn: the hook in T0 leaves the book as it was and names api-bot/daily and T1, the check binds the Run to the tab the book names; once it is done, C in T0 moves daily', async (t) => {
+test('R10 a message check of daily holds the mailbox turn: the hook in T0 leaves the book as it was and names api-bot/daily, T1 and Bot Father, the check binds the Run to the tab the book names, a clear in T0 then records nothing; once it is done, C in T0 moves daily', async (t) => {
   const box = await createSandbox(t);
   const world = await booked(box);
   await letterFor(box, world);
@@ -726,6 +729,17 @@ test('R10 a message check of daily holds the mailbox turn: the hook in T0 leaves
   const holder = (await box.orca.terminals()).find((terminal) => terminal.tabId === kept.tab);
   assert.equal(run?.coordinator_handle, holder?.handle, `R10: mail and book agree: the Run is bound to the tab the book names (${kept.tab}), got: ${JSON.stringify(run)}`);
 
-  // The contrast: the turn is free now, and the same report moves daily to T0.
+  // What a clear in T0 does then: it reports a new id that no session holds,
+  // so nothing is printed and nothing recorded. The line cannot promise that a
+  // clear moves the book; it sends the session to Bot Father instead.
+  const C2 = randomUUID();
+  const cleared = await hook(box, world, { tab: T0, session: C2, source: 'clear', line: ['--resume', world.C], label: 'a clear in T0 after the turn did not come' });
+  assertQuiet(cleared, 'a clear in T0 after the turn did not come');
+  assert.equal(await bookText(world.bots), before, 'a clear in T0 after the turn did not come: the book still names T1 and C, and C2 is not recorded');
+
+  // The contrast: the turn is free now, and the report of C moves daily to T0.
   await assertC0Moves(box, world, 'C in T0 once the check is done');
+
+  const line = answerOf(ran, 'C in T0 while the check holds the turn');
+  assert.match(line, /(?:^|[^A-Za-z])Bot Father(?![A-Za-z])/, `R10: the line asks the session to have Bot Father look at api-bot/daily, and names Bot Father, got:\n${line}`);
 });
