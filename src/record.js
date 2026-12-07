@@ -368,7 +368,7 @@ async function followReopened(home, botName, said, tabId, shellPid) {
   const turn = takeMailboxTurn(home, session, HOOK_TURN_MS);
   if (turn === undefined) {
     const where = typeof entry.tab === 'string' ? `in tab ${entry.tab}` : 'in no tab now';
-    const text = `The kit keeps ${botName}/${session} ${where}, not in this tab ${tabId}: another kit command was at work on its mailbox. So for now the kit's mail and records of ${botName}/${session} go to that tab. The session's next start, resume or clear in this tab moves them here.`;
+    const text = `The kit keeps ${botName}/${session} ${where}, not in this tab ${tabId}: another kit command was at work on its mailbox. So the kit's mail and records of ${botName}/${session} go to that tab, and not to this one. Ask Bot Father to look at ${botName}/${session}: the book keeps it ${where}, and it runs in this tab ${tabId}.`;
     return { hookSpecificOutput: { hookEventName: said.hook_event_name, additionalContext: text } };
   }
 
