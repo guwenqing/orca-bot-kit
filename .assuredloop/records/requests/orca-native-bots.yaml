@@ -18,13 +18,13 @@ tasks: []
 bindings:
   - { holder: orca-native-bots/R1, link: from, target: orca-native-bots/2026-12-07-owner-words.md, holder_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_sha256: 86834b575fa960c49fa2d241b08aa0b79af6baac014bda5e222d4f13b76a60a5 }
   - { holder: KIT-22, link: serves, target: orca-native-bots/R1, holder_sha256: bd9e40375ec99a721cf11df8f54242dcf2c1ddc997b8e484ebcc1341fbc286d7, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1 }
-  - { holder: ADR-64, link: decides, target: KIT-17, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: 3714d0013b07ef2b7fae1abc88873c889cce3538781526493de68aeb8dbc6749 }
-  - { holder: ADR-64, link: decides, target: KIT-22, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: bd9e40375ec99a721cf11df8f54242dcf2c1ddc997b8e484ebcc1341fbc286d7 }
-  - { holder: ADR-64, link: decides, target: KIT-28, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: ed0618c52bd0472ea1f1794670ac9af072023e2b2ed08b686dada9f22dfdce6e }
-  - { holder: ADR-64, link: decides, target: KIT-36, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed }
-  - { holder: ADR-64, link: decides, target: orca-native-bots/R1, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1 }
-  - { holder: ADR-64, link: supersedes, target: ADR-57, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: 67fbed6b59d2b806437ace5d971e302f2b94aab01d872b34d27bedd7c7307032 }
-  - { holder: ADR-64, link: source, target: orca-native-bots/R1, holder_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1 }
+  - { holder: ADR-64, link: decides, target: KIT-17, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: 3714d0013b07ef2b7fae1abc88873c889cce3538781526493de68aeb8dbc6749, judgement: J5 }
+  - { holder: ADR-64, link: decides, target: KIT-22, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: bd9e40375ec99a721cf11df8f54242dcf2c1ddc997b8e484ebcc1341fbc286d7, judgement: J5 }
+  - { holder: ADR-64, link: decides, target: KIT-28, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: ed0618c52bd0472ea1f1794670ac9af072023e2b2ed08b686dada9f22dfdce6e, judgement: J5 }
+  - { holder: ADR-64, link: decides, target: KIT-36, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed, judgement: J5 }
+  - { holder: ADR-64, link: decides, target: orca-native-bots/R1, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1, judgement: J5 }
+  - { holder: ADR-64, link: supersedes, target: ADR-57, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: 67fbed6b59d2b806437ace5d971e302f2b94aab01d872b34d27bedd7c7307032, judgement: J5 }
+  - { holder: ADR-64, link: source, target: orca-native-bots/R1, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1, judgement: J5 }
 judgements:
   - id: J1
     hint: adr-changed
@@ -57,3 +57,14 @@ judgements:
       - { id: ADR-58, sha256: 14648dd3930cf09ea96cf171755be4cdff2dfdb0ee65837fd5537b17a2dbe78a }
       - { id: ADR-64, sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b }
     recorded: 2026-12-07T17:17Z
+  - { id: J5, hint: holder-changed, on: ADR-64, reason: "ADR-64 changed after its links were bound only by review fixes in its body (PR 901 rounds 1 and 2: the add-on's arrangements left to its design, L1 stated as it ran, one claim on Orca's files narrowed). It still supersedes ADR-57, still decides KIT-17, KIT-22, KIT-28, KIT-36 and orca-native-bots/R1 as it carries over ADR-57's rules for obk and records R1, and still has orca-native-bots/R1 as its source.", recorded: 2026-12-07T17:29Z }
+  - id: J6
+    hint: adr-governs
+    on: KIT-22
+    reason: "At ADR-64's text approved in review (e4f591c): ADR-58 still holds, since KIT-22's sentence on Remote Control (#755) is unchanged and ADR-64 carries over Remote Control on every Claude Code session the kit starts as ADR-58 records. ADR-64 holds: it is the record this change adds for KIT-22's new sentence and pointer."
+    message_sha256: [ fe7c90efa912958b86fc5541a328e353ffdfd8a4d773531f728cc3e8771e766d, 60c8ca7a0267262bea9fb4e19586459a7b0ea33e161f4a068fd3e87c07145b0a ]
+    keeps:
+      - { id: KIT-22, sha256: bd9e40375ec99a721cf11df8f54242dcf2c1ddc997b8e484ebcc1341fbc286d7 }
+      - { id: ADR-58, sha256: 14648dd3930cf09ea96cf171755be4cdff2dfdb0ee65837fd5537b17a2dbe78a }
+      - { id: ADR-64, sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8 }
+    recorded: 2026-12-07T17:29Z
