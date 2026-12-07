@@ -32,7 +32,7 @@ import assert from 'node:assert/strict';
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
-import { stringify } from 'yaml';
+import { parse, stringify } from 'yaml';
 
 import {
   assertOrcaCallsAllowed,
@@ -761,60 +761,68 @@ async function runStepIn(box, terminal) {
   return sh(text.slice(0, at), { cwd: box.cwd, env: inTab(box, terminal) });
 }
 
-for (const [order, bookFirst] of [['the tab the book names runs its step first', true], ['the other tab runs its step first', false]]) {
-  test(`#317 review: two tabs for one session from two ups at once: only the one the book names gets the mailbox (${order})`, async (t) => {
-    // The review's reproduction. Two runs of `up` at the same moment each open
-    // a tab for coder/daily and type its launch line, and the book ends up
-    // naming one of the two. Each tab's shell runs its step when it gets to it,
-    // in either order. Before, the second step to run bound the Run to its own
-    // tab, so the book could name one tab while the mailbox was bound to the
-    // other. Whatever the order, the mailbox is bound to the tab the book
-    // names, and the other tab makes no Run and binds none.
-    //
-    // The overlap is arranged: the fake runs the second `up` to completion in
-    // the middle of the first one's `terminal create`, with both steps held.
-    const box = await createSandbox(t);
-    const bots = await initIn(box, null);
-    await addBot(box, null, 'coder', 'codex');
-    await box.orca.set({
-      holdSteps: true,
-      runDuring: {
-        command: 'terminal create',
-        on: orcaCallsOf(await box.orca.calls(), 'terminal create').length + 1,
-        argv: ['/bin/sh', '-c', `${shellWord(box.cli)} up --bots ${shellWord(bots)} --bot coder > /dev/null`],
-      },
-    });
-    await obkIn(box, null, ['up', '--bots', 'bots', '--bot', 'coder']);
-    const ran = await box.orca.ranDuring();
-    assert.equal(ran.length, 1, `the second up should have gone through the middle of the first, got: ${JSON.stringify(ran)}`);
-    assert.equal(ran[0].status, 0, `and it should not have failed: ${ran[0].stderr}`);
-    const named = await tabOf(box, bots, 'coder');
-    const others = (await box.orca.terminals())
-      .filter((terminal) => terminal.worktreePath === named.worktreePath && terminal.handle !== named.handle);
-    assert.equal(others.length, 1, `two tabs for coder/daily, one of them the book's, got: ${JSON.stringify(others)}`);
-    const [stray] = others;
-    const runs = (await box.orca.runs()).length;
-
-    const steps = {};
-    for (const terminal of bookFirst ? [named, stray] : [stray, named]) {
-      const from = (await box.orca.calls()).length;
-      steps[terminal.handle] = { ran: await runStepIn(box, terminal), calls: await runCallsSince(box, from) };
-    }
-
-    const lost = steps[stray.handle];
-    assert.notEqual(lost.ran.code, 0, `the step in the tab the book does not name fails, got: ${lost.ran.stdout}${lost.ran.stderr}`);
-    assert.ok(`${lost.ran.stdout}${lost.ran.stderr}`.includes('coder/daily'), `and names the session, got: ${lost.ran.stdout}${lost.ran.stderr}`);
-    assert.deepEqual(lost.calls, [], `and asks Orca for no Run and binds none, got: ${shown(lost.calls)}`);
-    assert.equal(steps[named.handle].ran.code, 0, `the step in the tab the book names works: ${steps[named.handle].ran.stderr}`);
-    await assertBoundToItsOwnTab(box, bots, 'coder');
-    assert.equal((await box.orca.runs()).length, runs + 1, 'one Run, for the one session');
-    assert.deepEqual(
-      (await box.orca.runs()).filter((run) => run.coordinator_handle === stray.handle).map((run) => run.id),
-      [],
-      'and none is bound to the tab the book does not name',
-    );
+test('#317 review: two ups at once for one session: the first closes its own tab (#889), and the one tab left, the one the book names, gets the mailbox', async (t) => {
+  // The review's reproduction. Two runs of `up` at the same moment each open
+  // a tab for coder/daily. Before, both typed a launch line, and each tab's
+  // shell ran its step when it got to it, in either order: the second step to
+  // run bound the Run to its own tab, so the book could name one tab while the
+  // mailbox was bound to the other. Since #889 the first run finds that the
+  // book moved to the second run's tab B, a live tab, while it was at work: it
+  // types nothing into its own tab A and closes it. So A has no step to run,
+  // and the two orders of the review are one case: B's step binds the mailbox
+  // to B, and A makes no Run and binds none.
+  //
+  // The overlap is arranged: the fake runs the second `up` to completion in
+  // the middle of the first one's `terminal create`, with both steps held.
+  const box = await createSandbox(t);
+  const bots = await initIn(box, null);
+  await addBot(box, null, 'coder', 'codex');
+  const callsBefore = (await box.orca.calls()).length;
+  const closedBefore = (await box.orca.state()).closedHandles ?? [];
+  await box.orca.set({
+    holdSteps: true,
+    runDuring: {
+      command: 'terminal create',
+      on: orcaCallsOf(await box.orca.calls(), 'terminal create').length + 1,
+      argv: ['/bin/sh', '-c', `${shellWord(box.cli)} up --bots ${shellWord(bots)} --bot coder > /dev/null && cat ${shellWord(bookOf(bots, 'coder'))}`],
+    },
   });
-}
+  await obkIn(box, null, ['up', '--bots', 'bots', '--bot', 'coder']);
+  const ran = await box.orca.ranDuring();
+  assert.equal(ran.length, 1, `the second up should have gone through the middle of the first, got: ${JSON.stringify(ran)}`);
+  assert.equal(ran[0].status, 0, `and it should not have failed: ${ran[0].stderr}`);
+  const named = await tabOf(box, bots, 'coder');
+  assert.equal(named.tabId, (parse(ran[0].stdout) ?? {}).sessions?.daily?.tab, `the book names the second up's tab, B, got: ${ran[0].stdout}`);
+  const others = (await box.orca.terminals())
+    .filter((terminal) => terminal.worktreePath === named.worktreePath && terminal.handle !== named.handle);
+  assert.deepEqual(others, [], 'one tab for coder/daily, the book\'s: no other tab is left beside it (#889)');
+  const closed = ((await box.orca.state()).closedHandles ?? []).filter((handle) => !closedBefore.includes(handle));
+  assert.equal(closed.length, 1, `the first up closed the tab it opened, A, and nothing else, got: ${JSON.stringify(closed)}`);
+  const [a] = closed;
+  assert.notEqual(a, named.handle, 'A is not the tab the book names');
+  const calls = (await box.orca.calls()).slice(callsBefore);
+  assert.equal(orcaCallsOf(calls, 'terminal create').length, 2, 'each up opened a tab');
+  assert.deepEqual(
+    orcaCallsOf(calls, 'terminal send').filter((call) => orcaFlag(call, '--terminal') === a).map((call) => orcaFlag(call, '--text')),
+    [],
+    'nothing was typed into A: no launch line, so no step and no second harness',
+  );
+  const runs = (await box.orca.runs()).length;
+  assert.deepEqual(await runCallsSince(box, callsBefore), [], 'no Run was made or bound while the steps were held');
+
+  const from = (await box.orca.calls()).length;
+  const step = await runStepIn(box, named);
+
+  assert.equal(step.code, 0, `the step in the tab the book names works: ${step.stderr}`);
+  assert.ok((await runCallsSince(box, from)).every((call) => call.caller === named.handle), `every Run call is B's own: ${shown(await runCallsSince(box, from))}`);
+  await assertBoundToItsOwnTab(box, bots, 'coder');
+  assert.equal((await box.orca.runs()).length, runs + 1, 'one Run, for the one session');
+  assert.deepEqual(
+    (await box.orca.runs()).filter((run) => run.coordinator_handle === a).map((run) => run.id),
+    [],
+    'and none is bound to A, the tab the book does not name',
+  );
+});
 
 // ---------------------------------------------------------------------------
 // The book moves while the step is asking Orca, and an Orca that does not

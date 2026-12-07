@@ -526,8 +526,9 @@ async function run(argv) {
   // A session whose tab was opened and not launched is a command that stopped
   // short, whichever command opened it (#498).
   // A session the kit did not start (#752) fails the run as well, and so does
-  // one whose tab was there with nothing running in it (#886).
-  return answer?.tabs?.some((tab) => tab.launched === false || tab.notRunning !== undefined) || answer?.refused?.length > 0 ? 1 : code;
+  // one whose tab was there with nothing running in it (#886), and one that
+  // left a tab open that it could not close (#889).
+  return answer?.tabs?.some((tab) => tab.launched === false || tab.notRunning !== undefined || tab.moved?.closed === false) || answer?.refused?.length > 0 ? 1 : code;
 }
 
 /**
@@ -2006,6 +2007,14 @@ function tabLines({ bots, created, completed, rules, skills, permissions = [], t
   for (const tab of tabs) {
     lines.push(`${tab.created ? 'opened' : 'found '}     ${tab.title}  tab ${tab.tabId}  terminal ${tab.terminal}`);
     lines.push(...harnessLines(tab, bots, closedBy));
+    // The book moved to this tab while the run was at work, so the tab the run
+    // opened got no launch line, and was closed (#889).
+    if (tab.moved !== undefined) {
+      const moved = `             the book moved to this tab while up was at work, so up typed nothing into the tab it opened (${tab.moved.opened})`;
+      lines.push(tab.moved.closed
+        ? `${moved} and closed it.`
+        : `${moved}, and could not close it: ${tab.moved.why}. Close it:  ${shellWord(orcaCli())} terminal close --terminal ${shellWord(tab.moved.terminal)} --tab`);
+    }
     // A tab that was there with nothing running in it: the kit types nothing
     // into a tab it did not open, and a restart starts the session in a new one (#886).
     if (tab.notRunning !== undefined) {
