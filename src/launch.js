@@ -514,10 +514,13 @@ function harnessWords(session, { harness, home, workDir, resume, address, kit, s
   // in bot.yaml stands in for it.
   const remote = harness === 'claude' ? remoteControlOf(session).value : undefined;
   if (remote === 'on' && !setsRemoteControl(session)) words.push('--remote-control');
-  // Codex resumes through a subcommand, which has to come first; Claude Code
-  // resumes through a flag, which goes with the session id at the end. Both
-  // take every other flag exactly as a fresh session does.
-  if (resume !== undefined && harness === 'codex') words.push('resume');
+  // Codex resumes through a subcommand, which has to come first, with the
+  // session id straight after it: Orca reads the conversation of a Codex
+  // resume only from that word, and refuses a resume it cannot place (tech
+  // notes, section 1, #885). Claude Code resumes through a flag, which goes
+  // with the session id at the end. Both take every other flag exactly as a
+  // fresh session does.
+  if (resume !== undefined && harness === 'codex') words.push('resume', resume);
   words.push(...APPROVAL[harness][set(session.approval) ? session.approval : defaultApproval(harness)]);
   // Codex 0.157 shares one background server between sessions by default, and
   // a resume through it was seen to fail; without it Codex runs as 0.156 did
@@ -653,14 +656,11 @@ function promptWords(prompt, fromFile) {
 }
 
 /**
- * The session the harness is told to pick up again, when there is one: a flag
- * on Claude Code, the argument of the `resume` subcommand on Codex. Pi's is
- * its `--session-id`, which goes with its other flags.
+ * The session Claude Code is told to pick up again, when there is one: a flag.
+ * Codex's goes straight after its `resume` subcommand, and Pi's is its
+ * `--session-id`; both go with their other flags.
  */
-const resumeWords = (harness, resume) => {
-  if (resume === undefined || harness === 'pi') return [];
-  return harness === 'claude' ? ['--resume', quoted(resume)] : [quoted(resume)];
-};
+const resumeWords = (harness, resume) => (resume === undefined || harness !== 'claude' ? [] : ['--resume', quoted(resume)]);
 
 /**
  * The kit's own folders for one bot, beside the bots folder: `messages` for
