@@ -144,6 +144,10 @@ async function orcaOpensT0(box, world) {
     title: 'claude',
     agentIdentity: 'claude',
     environment: 'orca',
+    // Claude Code runs in T0, in front of the tab's shell: the hook ran there.
+    // Set on the terminal, so that it holds after `up` renames the tab
+    // (helpers/fake-ps.js).
+    foreground: 'harness',
     typed: [],
   };
   await box.orca.set({ terminals: [...await box.orca.terminals(), t0] });
