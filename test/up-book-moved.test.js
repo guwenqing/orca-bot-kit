@@ -56,6 +56,7 @@ import {
   conversationOnRecord,
   createSandbox,
   orcaCallsOf,
+  orcaCommand,
   orcaFlag,
   recordSession,
   sessionIn,
@@ -769,4 +770,43 @@ test('D1 #889/#317: the book moves to T0 after up typed into A: A\'s held step m
   assert.deepEqual(orcaCallsOf(upCalls, 'terminal close').map((call) => call.args), [], 'up made no terminal close at all');
   const listed = (await box.orca.terminals()).map((terminal) => terminal.tabId);
   assert.ok(listed.includes(a.tabId) && listed.includes(T0), `A and T0 are both still open, got: ${JSON.stringify(listed)}`);
+});
+
+// ---------------------------------------------------------------- D2: a move while up is still at work after it typed (round 3 of the review)
+//
+//   D2  As D1, but the book moves while `up` is still at work: `up` is held at
+//       the first Orca call it makes after the `terminal send` of its launch
+//       line into A, the look for the harness. Orca opens T0, and the hook in
+//       T0 moves the book to T0. Released: `up` made no `terminal close` at
+//       all, A and T0 are both still listed, nothing is typed into T0, and the
+//       book names T0. `up`'s exit status and report are not pinned here.
+
+test('D2 #889: the book moves to T0 while up is at work after it typed into A: up closes no tab, A and T0 stay open, nothing is typed into T0, the book names T0', async (t) => {
+  const box = await createSandbox(t);
+  const world = await booked(box);
+  const held = await upHeldAt(t, box, 'terminal wait', ['--json']);
+
+  const calls = await callsOfUp(box, held);
+  const waitAt = calls.findLastIndex((call) => orcaCommand(call) === 'terminal wait');
+  const a = (await box.orca.terminals()).filter((terminal) => terminal.title === TITLE.daily).at(-1);
+  assert.ok(a !== undefined, 'the premise: up opened A');
+  const sendAt = calls.findIndex((call) => orcaCommand(call) === 'terminal send' && orcaFlag(call, '--terminal') === a.handle
+    && (orcaFlag(call, '--text') ?? '').includes(`--resume ${world.C}`));
+  assert.ok(sendAt >= 0 && sendAt < waitAt, `the premise: up is held at a call after the send of its launch line into A, got: ${JSON.stringify(calls.map((call) => orcaCommand(call)))}`);
+  assert.equal(orcaFlag(calls[waitAt], '--terminal'), a.handle, 'the premise: the held call is the look at A');
+  assert.equal((await sessionIn(world.bots, BOT, 'daily'))?.tab, a.tabId, 'the premise: up wrote A into the book');
+
+  await orcaOpensT0(box, world);
+  await hookMovesBook(box, world);
+  await held.release();
+  const result = await held.running;
+
+  const upCalls = await callsOfUp(box, held);
+  assert.deepEqual(orcaCallsOf(upCalls, 'terminal close').map((call) => call.args), [], `up made no terminal close at all, got exit ${result.code}:\n${result.stdout}${result.stderr}`);
+  const listed = (await box.orca.terminals()).map((terminal) => terminal.tabId);
+  assert.ok(listed.includes(a.tabId), `A is still open, got: ${JSON.stringify(listed)}`);
+  assert.ok(listed.includes(T0), `T0 is still open, got: ${JSON.stringify(listed)}`);
+  assert.deepEqual(sendsInto(upCalls, T0_HANDLE).map((call) => orcaFlag(call, '--text')), [], 'nothing is typed into T0');
+  assert.deepEqual(typedInto((await box.orca.terminals()).find((terminal) => terminal.tabId === T0)), [], 'T0 got nothing typed');
+  assert.equal((await sessionIn(world.bots, BOT, 'daily'))?.tab, T0, 'the book names T0');
 });
