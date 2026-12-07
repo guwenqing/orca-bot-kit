@@ -430,11 +430,31 @@ function watchTheBook(box, bots, from) {
   };
 }
 
-/** A's acks among the calls from `movedAt` on: acks begun once the book no longer named A. */
-async function acksAfterTheMove(box, a, movedAt) {
-  assert.ok(movedAt !== undefined, 'the book should have moved from A to B while it was watched');
-  return orcaCallsOf((await box.orca.calls()).slice(movedAt), 'orchestration check')
-    .filter((call) => call.caller === a.handle && orcaFlag(call, '--ack') !== undefined);
+/** What the fake Orca knows of the runs of `up` from here on: the calls made and the tabs closed so far. */
+async function beforeTheUps(box) {
+  return { calls: (await box.orca.calls()).length, closed: (await box.orca.state()).closedHandles ?? [] };
+}
+
+/**
+ * #889: the second `up` read the book before the first wrote A into it, opened
+ * B, and then found the book naming A, a live tab. So it started no second
+ * harness of the conversation: it typed nothing into B and closed it, and the
+ * book still names A. B is the one tab closed since `before`: two tabs were
+ * opened for coder/daily, one by each `up`, and A is the other. Gives B's handle.
+ */
+async function assertSecondUpClosedItsTab(box, bots, a, before) {
+  const calls = (await box.orca.calls()).slice(before.calls);
+  const opened = orcaCallsOf(calls, 'terminal create').filter((call) => orcaFlag(call, '--title') === 'Coder daily');
+  assert.equal(opened.length, 2, `each up opened a tab for coder/daily, got: ${shown(opened)}`);
+  const closed = ((await box.orca.state()).closedHandles ?? []).filter((handle) => !before.closed.includes(handle));
+  assert.equal(closed.length, 1, `the second up closed the tab it opened, B, and nothing else, got: ${JSON.stringify(closed)}`);
+  const [b] = closed;
+  assert.notEqual(b, a.handle, 'the tab closed is B, not A');
+  assert.ok(!(await box.orca.terminals()).some((terminal) => terminal.handle === b), 'B is no longer listed');
+  const typedIntoB = orcaCallsOf(calls, 'terminal send').filter((call) => orcaFlag(call, '--terminal') === b);
+  assert.deepEqual(typedIntoB.map((call) => orcaFlag(call, '--text')), [], 'nothing was typed into B: no second harness of the conversation');
+  assert.equal((await tabOf(box, bots, 'coder')).handle, a.handle, 'the book still names A');
+  return b;
 }
 
 /**
@@ -503,17 +523,21 @@ test('#321 path 2 (bind-only), two ups at once: the mailbox ends up bound to the
   await assertBoundToTheBooksTab(box, bots);
 });
 
-test('#321 path 3 (check), two ups at once: A\'s message check acks nothing once the book names B, and the mailbox ends up bound to B', async (t) => {
+test('#321 path 3 (check), two ups at once: the book does not move under A\'s message check, the second up closes its own tab B (#889), and the mailbox ends up bound to A', async (t) => {
   // coder's tab was closed with mail waiting, and two runs of `up` bring it back
   // at the same moment. The first opens A and is done; the second is still on
   // its way. A's harness runs `message check`, which binds the Run to A and
   // reads and acks; in the middle of its bind, the second `up` comes to write
   // B. Without the wait, B is written and B's step binds the Run, then A's bind
   // lands and takes it back, and A acks mail meant for B. With it, A's check
-  // finishes on the book it read, and only then is B written and bound.
+  // finishes on the book it read. Then the second `up` finds the book naming A,
+  // a live tab, and since #889 it starts no second harness there: it types
+  // nothing into B, closes B, and leaves the book naming A.
   const box = await createSandbox(t);
   const { bots, mailbox } = await coderClosedWithMailbox(box);
   await mail(box, 'the staging host');
+  const runsBefore = (await box.orca.runs()).length;
+  const before = await beforeTheUps(box);
   const second = await secondUpHeld(box);
   await obkIn(box, null, ['up', '--bots', 'bots', '--bot', 'coder']);
   const a = await tabOf(box, bots, 'coder');
@@ -530,10 +554,9 @@ test('#321 path 3 (check), two ups at once: A\'s message check acks nothing once
 
   assert.equal(later.code, 0, `the second up works: ${later.stdout}${later.stderr}`);
   assert.equal(await bookDuring(box, 'orchestration run-use'), a.tabId, 'while A\'s check was binding, the book still named A');
-  const b = await tabOf(box, bots, 'coder');
-  assert.notEqual(b.handle, a.handle, 'the book names the second up\'s tab, B');
-  const lateAcks = await acksAfterTheMove(box, a, movedAt);
-  assert.deepEqual(lateAcks, [], `A acks nothing once the book names B, got: ${shown((await box.orca.calls()).slice(from))}`);
+  await assertSecondUpClosedItsTab(box, bots, a, before);
+  assert.equal(movedAt, undefined, `the book named A all through, so A acked nothing once the book named another tab, got the calls: ${shown((await box.orca.calls()).slice(from))}`);
+  assert.equal((await box.orca.runs()).length, runsBefore, 'no Run is made');
   await assertBoundToTheBooksTab(box, bots);
 });
 
@@ -876,17 +899,21 @@ test('#321 review: slow Orca calls do not keep a message check past up\'s wait',
       assert.deepEqual(untouchedShown, [], 'a batch it never acked or received is not shown: the next check gets it');
     }),
 
-    t.test('the review\'s case: while A\'s slow check has several batches to ack, a second up waits for it, A acks nothing once the book names B, and the rest of the mail is B\'s to read', { timeout: STUCK_MS }, async (t) => {
+    t.test('the review\'s case: while A\'s slow check has several batches to ack, a second up waits for it, the book never moves from A, the second up closes its own tab B (#889), and the rest of the mail is A\'s to read', { timeout: STUCK_MS }, async (t) => {
       // coder's tab was closed with a pile of mail waiting, and two runs of `up`
       // bring it back at the same moment. The first opens A and is done; the
       // second is on its way. A's harness runs `message check`, whose reads and
       // acks each take sixteen seconds. The second `up` comes to write B while
-      // that check is going, and waits for it. A lets go of the turn in time,
-      // so the book names B only once A has finished acking, and the mail A
-      // did not get to is read in B.
+      // that check is going, and waits for it. A lets go of the turn in time.
+      // The second `up` then finds the book naming A, a live tab, and since
+      // #889 it starts no second harness there: it types nothing into B and
+      // closes it. The book names A all through, and the mail A did not get
+      // to is read in A.
       const box = await createSandbox(t);
       const { bots, mailbox } = await coderClosedWithMailbox(box);
       await pileMail(box, mailbox, PILE);
+      const runsBefore = (await box.orca.runs()).length;
+      const before = await beforeTheUps(box);
       const second = await secondUpHeld(box);
       await obkIn(box, null, ['up', '--bots', 'bots', '--bot', 'coder']);
       const a = await tabOf(box, bots, 'coder');
@@ -904,18 +931,17 @@ test('#321 review: slow Orca calls do not keep a message check past up\'s wait',
       const movedAt = await watch.movedAt();
 
       assert.equal(later.code, 0, `the second up works: ${later.stdout}${later.stderr}`);
-      const b = await tabOf(box, bots, 'coder');
-      assert.notEqual(b.handle, a.handle, 'the book names the second up\'s tab, B');
-      const lateAcks = await acksAfterTheMove(box, a, movedAt);
-      assert.deepEqual(lateAcks, [], `A acks nothing once the book names B, got: ${shown((await box.orca.calls()).slice(from))}`);
+      await assertSecondUpClosedItsTab(box, bots, a, before);
+      assert.equal(movedAt, undefined, `the book named A all through, so A acked nothing once the book named another tab, got the calls: ${shown((await box.orca.calls()).slice(from))}`);
       const left = (await box.orca.messages()).filter((message) => !message.acked).map((message) => message.subject);
       assert.ok(left.length > 0, 'the mail A did not ack is still waiting');
+      assert.equal((await box.orca.runs()).length, runsBefore, 'no Run is made');
       await assertBoundToTheBooksTab(box, bots);
 
       await box.orca.set({ hang: null });
-      const readInB = await checkIn(box, b);
-      const missed = left.filter((subject) => !readInB.stdout.includes(subject));
-      assert.deepEqual(missed, [], 'and B reads every message of it');
+      const readInA = await checkIn(box, a);
+      const missed = left.filter((subject) => !readInA.stdout.includes(subject));
+      assert.deepEqual(missed, [], 'and A, the tab the book names, reads every message of it');
       assert.deepEqual((await box.orca.messages()).filter((message) => !message.acked), [], 'so none is left waiting');
     }),
   ]);
