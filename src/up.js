@@ -1,7 +1,9 @@
 // `obk up`: make the bots real in Orca, and put back whatever is missing.
 //
-// It only ever adds. It never closes a tab: closing one throws away the user's
-// conversation and Orca's resume record with it. Run it twice and the second
+// It only ever adds. It never closes a tab that runs something: closing one
+// throws away the user's conversation and Orca's resume record with it. The
+// one tab it closes is a tab it opened itself and typed nothing into, when the
+// book moved to another live tab meanwhile (#889). Run it twice and the second
 // run does nothing.
 
 import { randomUUID } from 'node:crypto';
@@ -363,14 +365,15 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
   // The book can have moved to another tab while this run was busy with Orca:
   // the hook moves it to a tab that Orca opened again for the session (#884).
   // Then that tab runs the conversation, and this run's tab is not written over
-  // it (#889). Unless `overMove`: the tab it moved to is gone again.
-  const bookTab = async (overMove) => {
+  // it (#889). So it is written only while the book names `seen`, the tab this
+  // run saw last; otherwise the tab the book names now is the answer.
+  const bookTab = async (seen) => {
     let movedTo;
     const turn = takeMailboxTurn(home, session.name);
     try {
       await updateBook(home, (current) => {
         const now = current.sessions[session.name]?.tab;
-        if (!overMove && typeof now === 'string' && now !== was?.tab) {
+        if (typeof now === 'string' && now !== seen) {
           movedTo = now;
           return;
         }
@@ -408,12 +411,18 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
     }
     return movedTo;
   };
-  const movedTo = await bookTab(false);
-  if (movedTo !== undefined) {
-    const away = movedAway(home, made, movedTo);
-    if (away !== undefined) return foundEntry(home, away.there, tabTitle, bot, session, harness, away.moved);
-    await bookTab(true);
-  }
+  // A tab the book moved to keeps the session when it is open. When it is not,
+  // this run's tab is written in its place, but only while the book still
+  // names it: the book can move on again while Orca is asked (review of PR #898).
+  const claim = async (seen) => {
+    for (let target = await bookTab(seen); target !== undefined; target = await bookTab(target)) {
+      const away = movedAway(home, made, target);
+      if (away !== undefined) return away;
+    }
+    return undefined;
+  };
+  const taken = await claim(was?.tab);
+  if (taken !== undefined) return foundEntry(home, taken.there, tabTitle, bot, session, harness, taken.moved);
 
   // The old tab's hook can name another conversation while the tab is being
   // opened. A fresh start chosen before that is chosen again from the id the
@@ -445,7 +454,7 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
   // shell, too: then nothing is typed here (#889).
   const nowTab = readBook(home).sessions[session.name]?.tab;
   if (typeof nowTab === 'string' && nowTab !== made.tabId) {
-    const away = movedAway(home, made, nowTab);
+    const away = movedAway(home, made, nowTab) ?? await claim(nowTab);
     if (away !== undefined) return foundEntry(home, away.there, tabTitle, bot, session, harness, away.moved);
   }
 
