@@ -525,8 +525,9 @@ async function run(argv) {
   process.stdout.write(values.json ? `${JSON.stringify(answer, null, 2)}\n` : `${lines.join('\n')}\n`);
   // A session whose tab was opened and not launched is a command that stopped
   // short, whichever command opened it (#498).
-  // A session the kit did not start (#752) fails the run as well.
-  return answer?.tabs?.some((tab) => tab.launched === false) || answer?.refused?.length > 0 ? 1 : code;
+  // A session the kit did not start (#752) fails the run as well, and so does
+  // one whose tab was there with nothing running in it (#886).
+  return answer?.tabs?.some((tab) => tab.launched === false || tab.notRunning !== undefined) || answer?.refused?.length > 0 ? 1 : code;
 }
 
 /**
@@ -2005,6 +2006,14 @@ function tabLines({ bots, created, completed, rules, skills, permissions = [], t
   for (const tab of tabs) {
     lines.push(`${tab.created ? 'opened' : 'found '}     ${tab.title}  tab ${tab.tabId}  terminal ${tab.terminal}`);
     lines.push(...harnessLines(tab, bots, closedBy));
+    // A tab that was there with nothing running in it: the kit types nothing
+    // into a tab it did not open, and a restart starts the session in a new one (#886).
+    if (tab.notRunning !== undefined) {
+      lines.push(
+        `             not running: ${tab.notRunning}. Nothing was typed into it.`,
+        `             Bring it back in a new tab:  ${shellWord(ownCli())} restart --bots ${shellWord(bots)} --bot ${tab.bot} --session ${tab.name}`,
+      );
+    }
     if (tab.noMailbox) {
       lines.push(`             it has no mailbox: ${noMailboxYet({ bots, bot: tab.bot, session: tab.name })}`);
     }

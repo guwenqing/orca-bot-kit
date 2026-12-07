@@ -191,6 +191,11 @@ launch command and its start prompt. It only ever adds — it never closes a tab
 so run it after a restart, or whenever something is missing. `--bot` and
 `--session` bring up one thing rather than the fleet.
 
+A session whose tab is open with only the tab's shell in front is not running:
+its harness quit or crashed. `obk up` types nothing into that tab. It says that
+the session is not running, names the `obk restart … --session` that brings it
+back in a new tab, and exits with 1.
+
 ## Reaching a Claude session from your phone
 
 Every Claude Code session that the kit starts, temporary sessions included,
