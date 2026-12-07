@@ -604,3 +604,92 @@ for (const mode of ['text', 'json']) {
     await assertFoundInT3(box, world, held, result, mode, 'B2');
   });
 }
+
+// ---------------------------------------------------------------- C1, C2: the fallback, with no second move
+//
+// The book moved to T0, and Orca closed T0 before `up` could find it there.
+// While the book still names that closed tab when `up` writes, `up` goes on
+// as before: it writes its own tab T2 into the book and types the resume of C
+// into T2.
+//
+//   C1  Held at `terminal create` (as A1), the hook moves daily's book to T0,
+//       and Orca closes T0. Released: the book names T2 with C, the resume of
+//       C is typed into T2, T2 is not closed, daily is reported opened in T2
+//       (`created: true`, no `moved`; the `opened` line and no "the book
+//       moved" line), exit 0.
+//   C2  The same, held first at `terminal show` for T2 (as A2), after `up`
+//       wrote T2 into the book.
+
+/** What C1 and C2 expect, once `up` has ended: daily resumed in T2, as when nothing moved. */
+async function assertResumedInT2(box, world, held, result, mode, label) {
+  const t2 = held.nextTab;
+  const calls = await callsOfUp(box, held);
+  const daily = await sessionIn(world.bots, BOT, 'daily');
+  assert.deepEqual([daily?.tab, daily?.session], [t2.tabId, world.C], `${label}: the book names T2 (${t2.tabId}) for daily, with C, got: ${JSON.stringify(daily)}`);
+  const typed = sendsInto(calls, t2.handle).map((call) => orcaFlag(call, '--text'));
+  assert.ok(typed.some((text) => text.includes(`--resume ${world.C}`)), `${label}: the resume of C is typed into T2, got: ${JSON.stringify(typed)}`);
+  assert.deepEqual(sendsInto(calls, T0_HANDLE), [], `${label}: nothing is typed into the closed T0`);
+  const state = await box.orca.state();
+  assert.ok(state.terminals.some((terminal) => terminal.tabId === t2.tabId), `${label}: T2 stays open`);
+  assert.deepEqual(
+    orcaCallsOf(calls, 'terminal close').filter((call) => orcaFlag(call, '--terminal') === t2.handle),
+    [],
+    `${label}: up does not close T2`,
+  );
+  if (mode === 'json') {
+    const entry = entryOf(result, 'daily');
+    assert.equal(entry.created, true, `${label}: created is true, got: ${JSON.stringify(entry)}`);
+    assert.equal(entry.tabId, t2.tabId, `${label}: tabId is T2, got: ${JSON.stringify(entry)}`);
+    assert.ok(!('moved' in entry), `${label}: no moved key, got: ${JSON.stringify(entry)}`);
+  } else {
+    const lines = result.stdout.split('\n');
+    const opened = lines.findIndex((line) => line.startsWith('opened ') && line.includes(`tab ${t2.tabId}`));
+    assert.ok(opened >= 0, `${label}: up reports daily opened in T2, got:\n${result.stdout}`);
+    assert.match(
+      lines[opened],
+      new RegExp(`^opened {5}${TITLE.daily}  tab ${t2.tabId}  terminal ${t2.handle}$`),
+      `${label}: the tab line is \`opened     <title>  tab T2  terminal <handle>\`, got:\n${result.stdout}`,
+    );
+    assert.ok(!lines.some((line) => line.includes('the book moved')), `${label}: no "the book moved" line, got:\n${result.stdout}`);
+    assert.ok(!lines.some((line) => /^found /.test(line)), `${label}: no tab is reported found, got:\n${result.stdout}`);
+  }
+  assert.equal(result.code, 0, `${label}: exit status 0, got ${result.code}:\n${result.stdout}${result.stderr}`);
+}
+
+for (const mode of ['text', 'json']) {
+  test(`C1 #889 (${mode}): held at terminal create, the book moves to T0 and Orca closes T0: up goes on, the book names T2, the resume of C is typed into T2, daily opened in T2, exit 0`, async (t) => {
+    const box = await createSandbox(t);
+    const world = await booked(box);
+    const held = await upHeldAt(t, box, 'terminal create', mode === 'json' ? ['--json'] : []);
+
+    await orcaOpensT0(box, world);
+    await hookMovesBook(box, world);
+    orcaCloses(box, T0_HANDLE);
+    await held.release();
+    const result = await held.running;
+
+    await assertResumedInT2(box, world, held, result, mode, 'C1');
+  });
+}
+
+for (const mode of ['text', 'json']) {
+  test(`C2 #889 (${mode}): held at terminal show for T2 after up wrote T2, the book moves to T0 and Orca closes T0: up goes on, the book names T2, the resume of C is typed into T2, daily opened in T2, exit 0`, async (t) => {
+    const box = await createSandbox(t);
+    const world = await booked(box);
+    const held = await upHeldAt(t, box, 'terminal show', mode === 'json' ? ['--json'] : []);
+    const t2 = (await box.orca.terminals()).filter((terminal) => terminal.title === TITLE.daily).at(-1);
+    assert.ok(t2 !== undefined, 'the premise: up opened T2 before it asked for terminal show');
+    const shown = orcaCallsOf(await callsOfUp(box, held), 'terminal show').at(-1);
+    assert.equal(orcaFlag(shown, '--terminal'), t2.handle, 'the premise: the show up is held at is for T2');
+    held.nextTab = { tabId: t2.tabId, handle: t2.handle };
+    assert.equal((await sessionIn(world.bots, BOT, 'daily'))?.tab, t2.tabId, 'the premise: up wrote T2 into the book before it waits for T2\'s shell');
+
+    await orcaOpensT0(box, world);
+    await hookMovesBook(box, world);
+    orcaCloses(box, T0_HANDLE);
+    await held.release();
+    const result = await held.running;
+
+    await assertResumedInT2(box, world, held, result, mode, 'C2');
+  });
+}
