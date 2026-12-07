@@ -301,11 +301,14 @@ test('a mailbox is made once and kept, however many times up runs', async (t) =>
 // the test that the book keeps the mailbox written first.
 
 test('two runs at the same moment, neither of which found the session\'s tab, leave it one mailbox bound to the tab the book names', async (t) => {
-  // Both runs open a tab and type the launch line, and each tab's step gives
-  // the session its mailbox. The book ends up naming the tab of whichever run
-  // wrote last, which is a real tab, and one mailbox, which is where the
-  // fleet's mail goes; that mailbox has to be bound to that tab, or Orca's
-  // notice for it goes to a tab the book has forgotten.
+  // Both runs open a tab. The second, run in the middle of the first, types
+  // its launch line in its tab B, and B's step gives the session its mailbox.
+  // The book names B, a real tab, and one mailbox, which is where the fleet's
+  // mail goes; that mailbox has to be bound to that tab, or Orca's notice for
+  // it goes to a tab the book has forgotten. Since #889 the first run then
+  // finds that the book moved to B, a live tab, while it was at work: it types
+  // nothing into its own tab A, closes A and leaves the book naming B, so no
+  // second harness of the session runs beside the book's tab.
   //
   // The overlap is arranged rather than hoped for: the fake runs the second
   // `up` to completion in the middle of the first one's `terminal create`, so
@@ -314,6 +317,8 @@ test('two runs at the same moment, neither of which found the session\'s tab, le
   const box = await createSandbox(t);
   const bots = await withBot(box, 'claude', [['daily']]);
   const runsBefore = (await box.orca.runs()).length;
+  const callsBefore = (await box.orca.calls()).length;
+  const closedBefore = (await box.orca.state()).closedHandles ?? [];
   await box.orca.set({
     runDuring: {
       command: 'terminal create',
@@ -329,9 +334,11 @@ test('two runs at the same moment, neither of which found the session\'s tab, le
   assert.equal(ran.length, 1, `the second run should have gone through the middle of the first, got: ${JSON.stringify(ran)}`);
   assert.equal(ran[0].status, 0, `and it should not have failed: ${ran[0].stderr}`);
 
-  const wonIt = (parse(ran[0].stdout) ?? {}).sessions?.daily?.mailbox;
+  const secondsBook = (parse(ran[0].stdout) ?? {}).sessions?.daily;
+  const wonIt = secondsBook?.mailbox;
   assert.ok(typeof wonIt === 'string', `the second run's tab should have written a mailbox, got: ${ran[0].stdout}`);
   const daily = await sessionIn(bots, 'api-bot', 'daily');
+  assert.equal(daily.tab, secondsBook.tab, `the book names the second run's tab, B: ${JSON.stringify(daily)}`);
   assert.equal(daily.mailbox, wonIt, 'the mailbox the session already had is the one it keeps, tab or no tab');
   assert.equal((await box.orca.runs()).length, runsBefore + 1, 'and no second Run is made for it');
   const tab = (await tabsOfBot(box, bots, 'api-bot')).find((one) => one.tabId === daily.tab);
@@ -342,11 +349,22 @@ test('two runs at the same moment, neither of which found the session\'s tab, le
     'and the mailbox is bound to it',
   );
   const stray = (await tabsOfBot(box, bots, 'api-bot')).filter((one) => one.tabId !== daily.tab);
-  assert.equal(stray.length, 1, `the other run's tab is still there, and the book does not name it: ${JSON.stringify(stray)}`);
+  assert.deepEqual(stray, [], 'no other tab of the session is left beside the one the book names (#889)');
+  const closed = ((await box.orca.state()).closedHandles ?? []).filter((handle) => !closedBefore.includes(handle));
+  assert.equal(closed.length, 1, `the first run closed the tab it opened, A, and nothing else, got: ${JSON.stringify(closed)}`);
+  const [a] = closed;
+  assert.notEqual(a, tab.handle, 'A is not the tab the book names');
+  const calls = (await box.orca.calls()).slice(callsBefore);
+  assert.equal(orcaCallsOf(calls, 'terminal create').length, 2, 'each run opened a tab');
   assert.deepEqual(
-    (await box.orca.runs()).filter((run) => run.coordinator_handle === stray[0].handle).map((run) => run.id),
+    orcaCallsOf(calls, 'terminal send').filter((call) => call.args[call.args.indexOf('--terminal') + 1] === a).map((call) => call.args),
     [],
-    'and it coordinates no Run: no mailbox is bound to a tab the book does not name',
+    'nothing was typed into A: no second harness of the session',
+  );
+  assert.deepEqual(
+    (await box.orca.runs()).filter((run) => run.coordinator_handle === a).map((run) => run.id),
+    [],
+    'and A coordinates no Run: no mailbox is bound to a tab the book does not name',
   );
 });
 

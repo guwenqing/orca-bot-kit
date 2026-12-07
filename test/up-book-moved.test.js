@@ -59,6 +59,7 @@ import {
   orcaFlag,
   recordSession,
   sessionIn,
+  sh,
   typedInto,
 } from './helpers/cli.js';
 
@@ -693,3 +694,79 @@ for (const mode of ['text', 'json']) {
     await assertResumedInT2(box, world, held, result, mode, 'C2');
   });
 }
+
+// ---------------------------------------------------------------- D1: a move after up typed (#317, the architect on #889)
+//
+// #889 ends at the typing: once `up` has typed its launch line into its tab, it
+// closes nothing. So two tabs can still each have a mailbox step to run, when
+// the book moves after the typing. Then #317 holds: only the tab the book names
+// gets the mailbox.
+//
+//   D1  With the mailbox steps held, `up` brings daily back: it opens A, writes
+//       A into the book and types the resume of C into A. Then Orca reopens C
+//       in T0, and the hook in T0 moves the book to T0. A's held step, run as
+//       A, makes no Run and binds none, and fails plainly, naming the session.
+//       The mailbox is not bound to A. The same step run as T0, the tab the
+//       book names, binds it to T0. And `up` made no `terminal close` at all:
+//       it typed into A, so A stays open, and T0 too.
+
+/** Run the mailbox step at the head of the line typed into `terminal`, as that tab's shell runs it: as that tab. */
+async function stepOfLineAs(box, line, terminal) {
+  const at = line.indexOf('; OBK_TAB_SHELL=');
+  assert.ok(at > 0 && line.slice(0, at).includes('session mailbox'), `the premise: a launch line with a mailbox step, got: ${line}`);
+  return sh(line.slice(0, at), { cwd: box.cwd, env: { ...box.env, ORCA_TERMINAL_HANDLE: terminal.handle, ORCA_TAB_ID: terminal.tabId } });
+}
+
+/** The calls that make or bind a Run, from call number `from` on. */
+const runCallsFrom = async (box, from) => (await box.orca.calls()).slice(from)
+  .filter((call) => ['orchestration run-create', 'orchestration run-use'].includes(call.args.slice(0, 2).join(' ')));
+
+test('D1 #889/#317: the book moves to T0 after up typed into A: A\'s held step makes and binds no Run and fails naming the session, the step as T0 binds it, and up closed no tab', async (t) => {
+  const box = await createSandbox(t);
+  const world = await booked(box);
+  const { mailbox } = await sessionIn(world.bots, BOT, 'daily');
+  assert.equal(typeof mailbox, 'string', 'the premise: daily has a mailbox');
+  await box.orca.set({ holdSteps: true });
+  const callsBefore = (await box.orca.calls()).length;
+
+  const result = await box.run(['up', '--bots', 'bots', '--bot', BOT, '--json']);
+
+  assert.equal(result.code, 0, `the premise: up brings daily back:\n${result.stdout}${result.stderr}`);
+  const upCalls = (await box.orca.calls()).slice(callsBefore);
+  const entry = entryOf(result, 'daily');
+  const a = (await box.orca.terminals()).find((terminal) => terminal.tabId === entry.tabId);
+  assert.ok(entry.created === true && a !== undefined, `the premise: up opened A for daily, got: ${JSON.stringify(entry)}`);
+  assert.equal((await sessionIn(world.bots, BOT, 'daily'))?.tab, a.tabId, 'the premise: up wrote A into the book');
+  const line = sendsInto(upCalls, a.handle).map((call) => orcaFlag(call, '--text')).find((text) => text.includes(`--resume ${world.C}`));
+  assert.ok(line !== undefined, 'the premise: up typed the resume of C into A');
+
+  await orcaOpensT0(box, world);
+  await hookMovesBook(box, world);
+  const t0 = (await box.orca.terminals()).find((terminal) => terminal.tabId === T0);
+  const runs = (await box.orca.runs()).length;
+  const coordinator = (await box.orca.runs()).find((run) => run.id === mailbox)?.coordinator_handle;
+  assert.notEqual(coordinator, a.handle, 'the premise: the mailbox is not bound to A before its step runs');
+  const from = (await box.orca.calls()).length;
+
+  const stepInA = await stepOfLineAs(box, line, a);
+
+  const said = `${stepInA.stdout}${stepInA.stderr}`;
+  assert.ok(stepInA.code !== 0 && stepInA.code !== null, `A's step fails, A not being the tab the book names, got exit ${stepInA.code}:\n${said}`);
+  assert.ok(said.includes(`${BOT}/daily`), `and names the session, got:\n${said}`);
+  assert.ok(!/^\s+at /m.test(said), `plainly, not a crash:\n${said}`);
+  assert.deepEqual(await runCallsFrom(box, from), [], 'A\'s step asks Orca for no Run and binds none');
+  assert.equal((await box.orca.runs()).length, runs, 'no Run is made');
+  assert.equal((await box.orca.runs()).find((run) => run.id === mailbox)?.coordinator_handle, coordinator, 'the mailbox is not bound to A');
+  assert.deepEqual([(await sessionIn(world.bots, BOT, 'daily'))?.tab, (await sessionIn(world.bots, BOT, 'daily'))?.mailbox], [T0, mailbox], 'the book still names T0, with the same mailbox');
+
+  // The place was refused, not the step: the same step as T0, the tab the book names, binds the mailbox there.
+  const stepInT0 = await stepOfLineAs(box, line, t0);
+  assert.equal(stepInT0.code, 0, `the same step as T0 works:\n${stepInT0.stdout}${stepInT0.stderr}`);
+  assert.equal((await box.orca.runs()).find((run) => run.id === mailbox)?.coordinator_handle, T0_HANDLE, 'and binds the mailbox to T0');
+  assert.equal((await box.orca.runs()).length, runs, 'still with no new Run');
+
+  // (2) up closes only a tab it opened in the same run and typed nothing into: here it typed into A.
+  assert.deepEqual(orcaCallsOf(upCalls, 'terminal close').map((call) => call.args), [], 'up made no terminal close at all');
+  const listed = (await box.orca.terminals()).map((terminal) => terminal.tabId);
+  assert.ok(listed.includes(a.tabId) && listed.includes(T0), `A and T0 are both still open, got: ${JSON.stringify(listed)}`);
+});
