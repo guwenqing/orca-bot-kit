@@ -786,15 +786,24 @@ Orca stores a resume record per pane key (`sleepingAgentSessionsByPaneKey`) and 
   - What the kit can and cannot do. `orca terminal close` needs a terminal handle, and a tab that only
     sleeps has none; `--worktree … --all` is never the kit's (the safety rule). No supported command
     removes a record (`retireStrandedSleepRecord` is renderer IPC only), and the kit never writes
-    Orca's files. So the kit does not prevent the wake. It tells the copy when it starts: the kit's
-    SessionStart hook is in the bot folder's project settings, so it runs in such a tab as well. When
-    its tab is one that no session of the bot names, and the conversation it reports is the one the
-    book holds for a session in another tab, or the last one of a retired session, the hook writes
-    nothing to the book and tells the copy which session it is a copy of, both tab ids, to do no work
-    there, and to tell the user to close the tab. It gives no start prompt and no main units there.
-    It does the same for Claude Code and Codex alike; Pi has no hook, and gets no word. **verified**
-    (the kit's tests, fake Orca; and live for Claude Code, below)
-  - **The stand-in, run live** (`test/system/conversation-copy-tab.test.js`, 2026-11-25, Orca 1.4.272,
+    Orca's files. So the kit does not prevent the wake. From #862 to #884 the kit's SessionStart hook
+    told such a tab that it ran a copy and must do no work. #884 took that notice out (the owner:
+    "加了个错误的workaround").
+  - **A session that Orca opens again in its own tab, after the kit's tab is gone (#884).** Seen on
+    2026-12-07 (Orca 1.4.291, the issue and the architect's comment on it): after Orca's terminal
+    host stopped, Orca resumed each Claude conversation in a tab of its own when the workspace was
+    opened (`claude --plugin-dir …/orca-agent-view --effort medium --resume <id>`), and the kit's
+    booked tab no longer existed. Orca did not resume a conversation that a live pane still held.
+    **verified** (live, the Orca daemon log, by the architect). The kit's hook runs in such a tab, as
+    it is in the bot folder's project settings. When its tab is one that no session of the bot names
+    and the conversation it reports is the one the book holds for a session, the book now names this
+    tab for that session, so that the session's mail and records work there with no restart; then the
+    hook answers as in any tab of the book. Not when the process table shows another process with
+    the conversation id as a word on its line (`--resume <id>`, `resume <id>`): then the book stays,
+    and the hook says in one line where the kit keeps the session. Where the table cannot be read, the
+    book follows. A retired session's conversation gets nothing. The hook makes no Orca call for any
+    of this. **verified** (the kit's tests, fake Orca)
+  - **The stand-in, run live** (a system test since removed by #884, 2026-11-25, Orca 1.4.272,
     Claude Code 2.1.332). A second tab of the bot's own project, with a bare `claude --resume <C>` typed
     into its shell, stands in for Orca's wake. The resume came up while the session's own tab still
     held C. It kept the id C: its `SessionStart:resume` lines are in C's own transcript. The kit's
