@@ -13,7 +13,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-import { forgetClaimed, readBook, rememberSession, sessionIdsIn, updateBook, withUnclaimed } from './book.js';
+import { forgetClaimed, readBook, rememberSession, sessionIdsIn, takeMailboxTurn, updateBook, withUnclaimed } from './book.js';
 import { botDir, readBot } from './bot.js';
 import { conversationsIn } from './conversations.js';
 import { claudeTextFolder, harnessOf, kitFolders, SHELL_ENV, startPrompt, workDirOf } from './launch.js';
@@ -342,39 +342,58 @@ const MOVED = Symbol('moved');
  * Father's checks name a real second run. A report from a harness that the
  * session started inside itself is not the session's, and a retired session's
  * conversation is no session's now: nothing is said or written for either.
+ * When the session's mailbox turn does not come in time, the book stays, and
+ * the session is told so in one line.
  *
  * Answers MOVED, the line, or undefined when there is nothing to say.
  */
 async function followReopened(home, botName, said, tabId, shellPid) {
   const held = sessionHolding(readBook(home), said.session_id);
   if (held === undefined) return undefined;
+  const [session, entry] = held;
 
   const table = readProcessTable();
   if (table.unreadable === undefined) {
     if (!startedTheSession(shellPid, process.pid, table.tree)) return undefined;
     if (anotherRuns(said.session_id, table.tree)) {
-      const [session, entry] = held;
       const where = typeof entry.tab === 'string' ? `in tab ${entry.tab}` : 'in no tab now';
       const text = `The kit keeps ${botName}/${session} ${where}, not in this tab ${tabId}: another process runs the conversation ${said.session_id} as well. So the kit's mail and records of ${botName}/${session} go to that tab, and not to this one.`;
       return { hookSpecificOutput: { hookEventName: said.hook_event_name, additionalContext: text } };
     }
   }
 
+  // Only in the session's mailbox turn, as `up` writes a new tab (#321): a
+  // check at work binds the Run to the tab the book named when it began. The
+  // hook waits for it a short time only, inside the harness's own timeout.
+  const turn = takeMailboxTurn(home, session, HOOK_TURN_MS);
+  if (turn === undefined) {
+    const where = typeof entry.tab === 'string' ? `in tab ${entry.tab}` : 'in no tab now';
+    const text = `The kit keeps ${botName}/${session} ${where}, not in this tab ${tabId}: another kit command was at work on its mailbox. So for now the kit's mail and records of ${botName}/${session} go to that tab. The session's next start, resume or clear in this tab moves them here.`;
+    return { hookSpecificOutput: { hookEventName: said.hook_event_name, additionalContext: text } };
+  }
+
   let moved = false;
-  await updateBook(home, (book) => {
-    // Read again under the lock: another report may have moved it first.
-    if (sessionAt(book, tabId) !== undefined) {
+  try {
+    await updateBook(home, (book) => {
+      // Read again under the lock: another report may have moved it first.
+      if (sessionAt(book, tabId) !== undefined) {
+        moved = true;
+        return book;
+      }
+      const found = sessionHolding(book, said.session_id);
+      if (found === undefined) return book;
+      book.sessions[found[0]] = { ...found[1], tab: tabId };
       moved = true;
       return book;
-    }
-    const found = sessionHolding(book, said.session_id);
-    if (found === undefined) return book;
-    book.sessions[found[0]] = { ...found[1], tab: tabId };
-    moved = true;
-    return book;
-  });
+    });
+  } finally {
+    turn.release();
+  }
   return moved ? MOVED : undefined;
 }
+
+/** How long the hook waits for a session's mailbox turn: well inside its 10 s timeout (src/hooks.js). */
+const HOOK_TURN_MS = 3000;
 
 /**
  * Whether a process other than this hook and the processes above it has the
