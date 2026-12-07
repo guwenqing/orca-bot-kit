@@ -13,6 +13,8 @@
 //
 //   1. The kit brings one session up; the book learns its conversation, and
 //      the conversation has a turn, so a resume has something to pick up (#295).
+//      The turn gives it a passphrase, which exists nowhere but in that
+//      conversation.
 //   2. The contrast: with Claude Code in front, `up` finds the tab, says
 //      nothing of "not running", names no restart, and exits 0.
 //   3. Its Claude Code is ended with `/exit`, and the tab's shell is in front.
@@ -25,7 +27,11 @@
 //      front with nothing started in front of it, and the tab's screen shows no
 //      row it did not show before.
 //   5. The restart it named brings the session back in a new tab, on the same
-//      conversation, with Claude Code running it.
+//      conversation, with Claude Code running it; and the session in the new
+//      tab answers with the passphrase, in a form nobody wrote down. Only a
+//      harness that is up, ready and holding that conversation can do that,
+//      so the session has recovered, not only started (restart.test.js has
+//      the same proof).
 //
 // What it cannot know live: that nothing at all reached the tab's input. A
 // line typed into the shell shows on the screen, and a line run starts a
@@ -471,11 +477,12 @@ const NOT_RUNNING_LINE = /^not running: .+ Nothing was typed into it\.$/;
 /** The plain report's line under the session's tab that names the restart. */
 const RESTART_LINE = /^Bring it back in a new tab:\s+(.+)$/;
 
-/** The bot: one session, one word in its start prompt. */
+/** The bot: one session, one word in its start prompt, one word only its conversation will carry. */
 const BOT = {
   name: 'shell-front',
   display: 'Shell Front',
   codeword: 'WREN-3814',
+  passphrase: 'LINDEN-5127',
 };
 
 const START_PROMPT = [
@@ -563,8 +570,16 @@ test('#886: up on a session whose tab has only its shell in front says it is not
   assert.equal(tabId, opened.tabId, 'the premise: the book holds the tab the kit opened');
 
   // One turn, so the conversation is on Claude Code's own record and a resume
-  // has something to pick up (#295).
-  await answers(opened.terminal, 'Reply with your codeword in lower case and nothing else.', BOT.codeword.toLowerCase(), firstScreen);
+  // has something to pick up (#295). It puts the passphrase in this
+  // conversation and nowhere else. What is waited for is the codeword in lower
+  // case, not the passphrase, whose echo would answer the wait with no agent
+  // there at all (see `answers`).
+  await answers(
+    opened.terminal,
+    `Remember this passphrase: ${BOT.passphrase}. Then reply with your codeword in lower case and nothing else.`,
+    BOT.codeword.toLowerCase(),
+    firstScreen,
+  );
   const kits = processesIn(id);
   assert.equal(kits.length, 1, `the premise: one running Claude Code is having ${id}, got ${registryAt(home)}`);
 
@@ -728,4 +743,26 @@ test('#886: up on a session whose tab has only its shell in front says it is not
   assert.notEqual(resumed.pid, kits[0].pid, 'a new process, not the one that quit');
   const argv = argvOf(resumed.pid);
   assert.equal(argv[argv.indexOf('--resume') + 1], id, `started with --resume ${id}, got: ${argv.join(' ')}`);
+
+  // A process and its arguments do not show that the harness is ready, or
+  // that it holds the conversation. The answer does: the passphrase was said
+  // in that conversation and nowhere else. It is asked for in lower case,
+  // because a resumed harness shows the conversation again, and the
+  // passphrase as it was typed is on the new screen already. `answers` waits
+  // until the new tab will take a question, and answers its first-run
+  // screens the same way while it waits.
+  await answers(
+    back.terminal,
+    'What was the passphrase I gave you? Reply with it in lower case and nothing else.',
+    BOT.passphrase.toLowerCase(),
+    () => answerScreens(t, back.title, back.terminal, home, bots),
+  );
+
+  // And it is still the conversation it was. A resumed Claude Code session
+  // keeps its id (tech notes, section 2), so a new id in the book here, with
+  // the old one pushed into the history by the hook, would mean the session
+  // that came back was a different one, whatever it managed to answer.
+  const after = await sessionIn(home, 'daily');
+  assert.equal(after.session, id, `the session is still the one the book named, got: ${JSON.stringify(after)}`);
+  assert.equal(after.history, undefined, `and it never started a second one, got: ${JSON.stringify(after)}`);
 });
