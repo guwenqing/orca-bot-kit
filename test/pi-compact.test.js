@@ -283,6 +283,11 @@ async function piCompacts(file, at = new Date()) {
  * and play Pi while it runs: once `when` holds for the sends into the
  * session's tab, run `then`, once. Answers the run's result and whether
  * `then` ran.
+ *
+ * It waits until `when` holds or the run has ended, with no deadline of its
+ * own: on a loaded runner the return can come late, and a fixed deadline then
+ * left Pi's record unwritten and the test hung on the kit's 5 minutes (#892).
+ * The test's own limit is the hard stop.
  */
 async function runPlaying(box, bots, { when = returned, then, session = 'daily', flags = ['--json'], env }) {
   const { tabId } = await liveTab(box, bots, session);
@@ -291,8 +296,7 @@ async function runPlaying(box, bots, { when = returned, then, session = 'daily',
   run.then(() => { finished = true; }, () => { finished = true; });
 
   let played = false;
-  const until = Date.now() + 25_000;
-  while (!finished && Date.now() < until) {
+  while (!finished) {
     const terminal = (await box.orca.terminals()).find((one) => one.tabId === tabId);
     if (terminal !== undefined && when(sendsAfterLaunch(terminal))) {
       await then();
@@ -921,13 +925,18 @@ describe('#671: Pi refusals once /compact is typed, side by side', { concurrency
  * run `early`, wait 10 s, note whether the run has answered, and then write
  * Pi's real compaction into `record`. Answers the run's result and whether it
  * had answered before the real one.
+ *
+ * It waits for the return until the return is in or the run has ended, with
+ * no deadline of its own: a fixed one failed the premise falsely when the
+ * return came late on a loaded runner (#892). The test's own limit is the
+ * hard stop. The 10 s after the return stays fixed: it is the span in which
+ * a kit that took the early line would have answered, which is what is tested.
  */
 async function confirmedOnlyByTheRealOne(box, bots, record, early = async () => {}) {
   let finished = false;
   const run = compactOf(box, { flags: ['--json'] });
   run.then(() => { finished = true; }, () => { finished = true; });
-  const until = Date.now() + 25_000;
-  while (!finished && Date.now() < until && !returned(await sendsInto(box, bots))) await sleep(50);
+  while (!finished && !returned(await sendsInto(box, bots))) await sleep(50);
   assert.ok(returned(await sendsInto(box, bots)), `the premise: /compact was typed and entered, got: ${JSON.stringify(await sendsInto(box, bots))}`);
   await early();
   await sleep(10_000);
