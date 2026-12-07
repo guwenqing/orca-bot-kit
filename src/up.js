@@ -1,7 +1,9 @@
 // `obk up`: make the bots real in Orca, and put back whatever is missing.
 //
-// It only ever adds. It never closes a tab: closing one throws away the user's
-// conversation and Orca's resume record with it. Run it twice and the second
+// It only ever adds. It never closes a tab that runs something: closing one
+// throws away the user's conversation and Orca's resume record with it. The
+// one tab it closes is a tab it opened itself and typed nothing into, when the
+// book moved to another live tab meanwhile (#889). Run it twice and the second
 // run does nothing.
 
 import { randomUUID } from 'node:crypto';
@@ -18,7 +20,7 @@ import { writePermissions } from './permissions.js';
 import { memoryFolderAtStart, memoryRefusal } from './memory.js';
 import { piTrouble } from './pi.js';
 import { addressOf, claudeTextFolder, HARNESSES, harnessOf, isAddressOf, isShortPrompt, kitFolders, launchCommand, lostToOwnSettings, mailboxStep, ownCli, reachesMail, remoteControlLaunched, sessionTrouble, setsSettings, shellWord, startPrompt, workDirOf } from './launch.js';
-import { asFolderProject, coordinatorOf, dropLeftGit, findProject, frontOfTab, harnessInTab, loadInWindow, makeMailbox, makeProject, openTab, QUESTION_ON_SCREEN, retitleTab, RUN_GONE_WHY, runMissing, screenRows, shellInTab, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, tellWindow, typeIntoTab, useMailbox } from './orca.js';
+import { asFolderProject, closeTab, coordinatorOf, dropLeftGit, findProject, frontOfTab, harnessInTab, loadInWindow, makeMailbox, makeProject, openTab, QUESTION_ON_SCREEN, retitleTab, RUN_GONE_WHY, runMissing, screenRows, shellInTab, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, tellWindow, typeIntoTab, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
 import { buildAgents, currentSystemFile, rulesStamp } from './rules.js';
 import { mainTextFor, pruneMainFiles, pruneOriginals, shapeOf } from './main-text.js';
@@ -297,32 +299,13 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
   const harness = harnessOf(session, bot.harness);
   const book = readBook(home);
   const was = book.sessions[session.name];
-  const known = live.get(was?.tab);
+  // The bot's tabs were listed once, before its first session. A tab that Orca
+  // opened since, and that the hook booked for this session, is not in that
+  // list: it is asked for again before a second harness is started (#889).
+  const known = live.get(was?.tab) ?? liveNow(home, live, was?.tab);
   const tabTitle = `${title} ${session.name}`;
 
-  if (known) {
-    // No name, and no mailbox from here. The name is the one thing the kit
-    // cannot give a session that is already running: `-n` goes on the
-    // launch line, this session was launched without one, and nothing renames a
-    // live harness. Writing the name down here would advertise an address that
-    // answers to nobody (review of PR #132, finding 1). It gets one the next
-    // time it starts, which is the next time the kit types its launch line. So
-    // does a mailbox, if its book has none: that is made from inside the tab
-    // the session starts in, and nothing is typed into this one (#317).
-
-    // Whatever runs in the tab may have rewritten its title. The kit writes its
-    // own back, and reports that one rather than the name Orca last saw: the id
-    // is the session, and a title is only ever set. Nothing is typed into a tab
-    // that is already there — the session is in the middle of its work.
-    retitleTab(known.handle, tabTitle);
-    // But a tab is not a session: its harness can quit and leave the tab's
-    // shell in front (#232). Then nothing runs there, and the run says so
-    // rather than count it as up (#886). Still nothing is typed: the shell may
-    // hold a line of the user's, or stand in another folder. A front that
-    // cannot be read, or any program in front, is left as it was.
-    const down = frontOfTab(known.handle).front === 'shell' ? SHELL_IN_FRONT : undefined;
-    return entry({ ...known, title: tabTitle }, { bot: bot.name, name: session.name, created: false, noMailbox: lacksMailbox(home, session, harness), notRunning: down });
-  }
+  if (known) return foundEntry(home, known, tabTitle, bot, session, harness);
 
   // Everything that can be refused is settled before Orca is asked for
   // anything, so a session the kit cannot start leaves no tab behind.
@@ -378,41 +361,68 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
   // the same, because this tab is open and its harness has to start; the step
   // in it then waits its own turn and says what it left. Let go before the line
   // is typed, since that step takes it.
-  const turn = takeMailboxTurn(home, session.name);
-  try {
-    await updateBook(home, (current) => {
-      // What the harness has in this folder that nobody claims goes on the record,
-      // for a person or Bot Father to settle — added to whatever was already noted,
-      // because this run's scan cannot see what an earlier one found. The kit never
-      // settles it itself.
-      // The extra arguments typed on this line, as the kit's own record of what
-      // this harness was started with: bot.yaml says only what the next launch
-      // gets, and trust-hooks asks what this one got (#506).
-      let entry = { ...current.sessions[session.name], tab: made.tabId, launched, launched_with: session.extra_args ?? [], rules };
-      if (rules === undefined) delete entry.rules;
-      // Only Claude Code answers to an address. One left from a Claude run
-      // before a move to another harness would draw mail to nobody (#565).
-      if (harness !== 'claude') delete entry.address;
-      // The launch shape, which the hook notes a source under (R5), and the
-      // model this line names, which a clear's note takes: both of the same
-      // launch, whatever bot.yaml says by the time of the clear.
-      if (launch.shape !== undefined) entry.shape = launch.shape;
-      else delete entry.shape;
-      if (launch.shape !== undefined && typeof session.model === 'string' && session.model !== '') entry.launched_model = session.model;
-      else delete entry.launched_model;
-      held = entry.session;
-      // Before the line is typed, so the hook finds no id here and takes the one
-      // it reports for a start rather than a clear, which would tell the duty twice.
-      if (which.noConversation !== undefined && held === which.noConversation) entry = setAside(entry, which);
-      // The id a new Pi conversation is started under, written before the line
-      // that starts it, as a hook writes Claude Code's and Codex's.
-      if (fresh !== undefined && launch.resume === undefined) entry = rememberSession(entry, fresh);
-      current.sessions[session.name] = withUnclaimed(entry, which.unclaimed ?? []);
-      forgetClaimed(current);
-    });
-  } finally {
-    turn?.release();
-  }
+  //
+  // The book can have moved to another tab while this run was busy with Orca:
+  // the hook moves it to a tab that Orca opened again for the session (#884).
+  // Then that tab runs the conversation, and this run's tab is not written over
+  // it (#889). So it is written only while the book names `seen`, the tab this
+  // run saw last; otherwise the tab the book names now is the answer.
+  const bookTab = async (seen) => {
+    let movedTo;
+    const turn = takeMailboxTurn(home, session.name);
+    try {
+      await updateBook(home, (current) => {
+        const now = current.sessions[session.name]?.tab;
+        if (typeof now === 'string' && now !== seen) {
+          movedTo = now;
+          return;
+        }
+        // What the harness has in this folder that nobody claims goes on the record,
+        // for a person or Bot Father to settle — added to whatever was already noted,
+        // because this run's scan cannot see what an earlier one found. The kit never
+        // settles it itself.
+        // The extra arguments typed on this line, as the kit's own record of what
+        // this harness was started with: bot.yaml says only what the next launch
+        // gets, and trust-hooks asks what this one got (#506).
+        let entry = { ...current.sessions[session.name], tab: made.tabId, launched, launched_with: session.extra_args ?? [], rules };
+        if (rules === undefined) delete entry.rules;
+        // Only Claude Code answers to an address. One left from a Claude run
+        // before a move to another harness would draw mail to nobody (#565).
+        if (harness !== 'claude') delete entry.address;
+        // The launch shape, which the hook notes a source under (R5), and the
+        // model this line names, which a clear's note takes: both of the same
+        // launch, whatever bot.yaml says by the time of the clear.
+        if (launch.shape !== undefined) entry.shape = launch.shape;
+        else delete entry.shape;
+        if (launch.shape !== undefined && typeof session.model === 'string' && session.model !== '') entry.launched_model = session.model;
+        else delete entry.launched_model;
+        held = entry.session;
+        // Before the line is typed, so the hook finds no id here and takes the one
+        // it reports for a start rather than a clear, which would tell the duty twice.
+        if (which.noConversation !== undefined && held === which.noConversation) entry = setAside(entry, which);
+        // The id a new Pi conversation is started under, written before the line
+        // that starts it, as a hook writes Claude Code's and Codex's.
+        if (fresh !== undefined && launch.resume === undefined) entry = rememberSession(entry, fresh);
+        current.sessions[session.name] = withUnclaimed(entry, which.unclaimed ?? []);
+        forgetClaimed(current);
+      });
+    } finally {
+      turn?.release();
+    }
+    return movedTo;
+  };
+  // A tab the book moved to keeps the session when it is open. When it is not,
+  // this run's tab is written in its place, but only while the book still
+  // names it: the book can move on again while Orca is asked (review of PR #898).
+  const claim = async (seen) => {
+    for (let target = await bookTab(seen); target !== undefined; target = await bookTab(target)) {
+      const away = movedAway(home, made, target);
+      if (away !== undefined) return away;
+    }
+    return undefined;
+  };
+  const taken = await claim(was?.tab);
+  if (taken !== undefined) return foundEntry(home, taken.there, tabTitle, bot, session, harness, taken.moved);
 
   // The old tab's hook can name another conversation while the tab is being
   // opened. A fresh start chosen before that is chosen again from the id the
@@ -438,6 +448,14 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
   const notLaunched = await shellNotReady(made.handle);
   if (notLaunched !== undefined) {
     return entry(made, { bot: bot.name, name: session.name, created: true, notLaunched });
+  }
+
+  // The book can have moved to another live tab while this run waited for the
+  // shell, too: then nothing is typed here (#889).
+  const nowTab = readBook(home).sessions[session.name]?.tab;
+  if (typeof nowTab === 'string' && nowTab !== made.tabId) {
+    const away = movedAway(home, made, nowTab) ?? await claim(nowTab);
+    if (away !== undefined) return foundEntry(home, away.there, tabTitle, bot, session, harness, away.moved);
   }
 
   // Typing it in is the way: for a project the kit has just made, giving Orca
@@ -512,6 +530,59 @@ async function bringUpSession(bots, home, live, session, bot, title, endedBy) {
     restartLine: told?.typed,
     restartLineTrouble: told?.why,
   });
+}
+
+/**
+ * A session whose tab the book names is live: the entry for it, with nothing
+ * typed and nothing opened.
+ */
+function foundEntry(home, known, tabTitle, bot, session, harness, moved) {
+  // No name, and no mailbox from here. The name is the one thing the kit
+  // cannot give a session that is already running: `-n` goes on the
+  // launch line, this session was launched without one, and nothing renames a
+  // live harness. Writing the name down here would advertise an address that
+  // answers to nobody (review of PR #132, finding 1). It gets one the next
+  // time it starts, which is the next time the kit types its launch line. So
+  // does a mailbox, if its book has none: that is made from inside the tab
+  // the session starts in, and nothing is typed into this one (#317).
+
+  // Whatever runs in the tab may have rewritten its title. The kit writes its
+  // own back, and reports that one rather than the name Orca last saw: the id
+  // is the session, and a title is only ever set. Nothing is typed into a tab
+  // that is already there — the session is in the middle of its work.
+  retitleTab(known.handle, tabTitle);
+  // But a tab is not a session: its harness can quit and leave the tab's
+  // shell in front (#232). Then nothing runs there, and the run says so
+  // rather than count it as up (#886). Still nothing is typed: the shell may
+  // hold a line of the user's, or stand in another folder. A front that
+  // cannot be read, or any program in front, is left as it was.
+  const down = frontOfTab(known.handle).front === 'shell' ? SHELL_IN_FRONT : undefined;
+  return entry({ ...known, title: tabTitle }, { bot: bot.name, name: session.name, created: false, noMailbox: lacksMailbox(home, session, harness), notRunning: down, moved });
+}
+
+/** The live tab `tabId`, asked of Orca now, and noted in `live`; undefined when it is not open. */
+function liveNow(home, live, tabId) {
+  if (typeof tabId !== 'string') return undefined;
+  const tab = tabs(home).find((one) => one.tabId === tabId);
+  if (tab !== undefined) live.set(tabId, tab);
+  return tab;
+}
+
+/**
+ * When the book moved to the live tab `to` while this run was at work, the
+ * tab this run opened, `made`, is closed: nothing was typed into it, so only
+ * its shell is lost (#889). Returns `{ there, moved }`, with the tab the book
+ * names and what became of `made`, or undefined when `to` is not open.
+ */
+function movedAway(home, made, to) {
+  const there = tabs(home).find((tab) => tab.tabId === to);
+  if (there === undefined) return undefined;
+  try {
+    closeTab(made.handle);
+    return { there, moved: { opened: made.tabId, closed: true } };
+  } catch (error) {
+    return { there, moved: { opened: made.tabId, closed: false, why: error.message, terminal: made.handle } };
+  }
 }
 
 /**
@@ -1113,13 +1184,16 @@ export const promptPath = (bots, bot, session) =>
 export const oldPromptPath = (bots, bot, session) =>
   path.join(`${bots}.prompts`, `${encodeURIComponent(bot)}.${encodeURIComponent(session)}.txt`);
 
-function entry(tab, { bot, name, created, running = false, blockedReason, promptReceived, promptFile, resumed, noConversation, harnessChanged, ranOn, unclaimed, noMailbox = false, lost = [], memoryUnread, remoteControl, listLine, listLineTrouble, restartLine, restartLineTrouble, notLaunched, notRunning }) {
+function entry(tab, { bot, name, created, running = false, blockedReason, promptReceived, promptFile, resumed, noConversation, harnessChanged, ranOn, unclaimed, noMailbox = false, lost = [], memoryUnread, remoteControl, listLine, listLineTrouble, restartLine, restartLineTrouble, notLaunched, notRunning, moved }) {
   const made = { bot, name, title: tab.title, tabId: tab.tabId, terminal: tab.handle, created, harnessStarted: running };
   // A tab whose shell was not ready for the launch line, and why: nothing was
   // typed into it (#498).
   if (notLaunched !== undefined) Object.assign(made, { launched: false, notLaunched });
   // A tab that was there with no harness running in it, and why (#886).
   if (notRunning !== undefined) made.notRunning = notRunning;
+  // A session whose book moved to this tab while the run was at work, and what
+  // became of the tab the run opened for it (#889).
+  if (moved !== undefined) made.moved = moved;
   // Whether this run picked the session up where it was or started a new one.
   // Only for a tab this run opened: a tab that was already there was left alone.
   if (resumed !== undefined) made.resumed = resumed;

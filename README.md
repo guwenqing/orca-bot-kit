@@ -187,9 +187,9 @@ takes it back.
 
 Neither command touches Orca. `obk up` is what makes it all real there: an Orca
 project per bot, a tab per session, each started at the bot home with its own
-launch command and its start prompt. It only ever adds — it never closes a tab —
-so run it after a restart, or whenever something is missing. `--bot` and
-`--session` bring up one thing rather than the fleet.
+launch command and its start prompt. It only ever adds — it never closes a tab
+that runs something — so run it after a restart, or whenever something is
+missing. `--bot` and `--session` bring up one thing rather than the fleet.
 
 A session whose tab is open with only the tab's shell in front is not running:
 its harness quit or crashed. `obk up` types nothing into that tab. It says that

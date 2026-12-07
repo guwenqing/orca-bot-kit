@@ -50,10 +50,12 @@
 //
 //   - A tab nothing was launched in — no harness named by the first line typed
 //     into it, like Bot Father's ops tab — has its shell in front, unless
-//     `front` under its entry in `byName` (below) says otherwise: one of the
-//     words below, for the shell a tab opens with before the kit types into
-//     it (#498). 'program' there is `less` in front, as any program the
-//     shell's start-up ran would be.
+//     `foreground` on that terminal, or else `front` under its entry in
+//     `byName` (below), says otherwise: one of the words below. `byName` is
+//     for the shell a tab opens with before the kit types into it (#498).
+//     'program' there is `less` in front, as any program the shell's start-up
+//     ran would be. `foreground` on the terminal is for a tab Orca opened and
+//     resumed a harness in by itself, which the kit may rename (#889).
 //   - `foreground` on one terminal in state.json, when a test set it, for
 //     that tab alone: one of the words below. It comes before the one for
 //     every tab, so one session's harness can quit beside a sibling's.
@@ -577,7 +579,7 @@ function waitsSoFar(dir) {
 
 /** What is in front of a tab, as one of the words in the list above. */
 export function foregroundOf(state, terminal, dir) {
-  if (launchedIn(terminal) === undefined) return settingsFor(state, terminal)?.front ?? 'shell';
+  if (launchedIn(terminal) === undefined) return terminal.foreground ?? settingsFor(state, terminal)?.front ?? 'shell';
   if (terminal.foreground !== undefined) return terminal.foreground;
   if (state.foreground !== undefined) return state.foreground;
   const waits = waitsSoFar(dir) - (state.waitIdleFrom ?? 0);
