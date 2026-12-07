@@ -509,8 +509,17 @@ async function releaseIntoNextHold(t, box, held, command) {
   const gate = path.join(box.root, `gate-next-${command.replace(/ /g, '-')}-${randomUUID().slice(0, 8)}`);
   const from = orcaCallsOf(await box.orca.calls(), command).length;
   await box.orca.set({ hold: { command, gate, from, ms: 60_000 } });
-  const release = () => writeFile(`${gate}.go`, 'go\n');
-  t.after(release);
+  let released = false;
+  const release = async () => {
+    if (released) return;
+    released = true;
+    await writeFile(`${gate}.go`, 'go\n');
+  };
+  // The test releases the hold itself. This is only for a test that failed
+  // before it did; by then the sandbox, the gate's folder with it, may be gone.
+  t.after(() => release().catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  }));
   await held.release();
   await untilThere(`${gate}.held`, 30_000, `the premise: up made a ${command} after it was let go, where it asks whether T0 is open`);
   return release;
