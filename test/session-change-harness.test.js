@@ -167,7 +167,7 @@ const freshLine = (box, harness) => `${bareLaunch(box, harness, BOT, 'daily')} -
 /** The line api-bot's daily resumes `id` on. */
 const resumeLine = (box, harness, id) => (harness === 'claude'
   ? `${bareLaunch(box, 'claude', BOT, 'daily')} --resume ${id}`
-  : bareLaunch(box, 'codex', BOT, 'daily').replace(/ codex /, ' codex resume ') + ` ${id}`);
+  : bareLaunch(box, 'codex', BOT, 'daily').replace(/ codex /, ` codex resume ${id} `));
 
 /**
  * The book's entry for `name` holds no conversation, and its history ends

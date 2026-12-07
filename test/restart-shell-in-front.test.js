@@ -126,7 +126,7 @@ const freshLine = (box, harness, name) => `${bareLaunch(box, harness, BOT, name)
 /** The line a session resumes `id` on: Claude Code by the flag, Codex by the subcommand. */
 const resumeLine = (box, harness, id, name) => (harness === 'claude'
   ? `${bareLaunch(box, 'claude', BOT, name)} --resume ${id}`
-  : bareLaunch(box, 'codex', BOT, name).replace(/ codex /, ' codex resume ') + ` ${id}`);
+  : bareLaunch(box, 'codex', BOT, name).replace(/ codex /, ` codex resume ${id} `));
 
 /** Everything Orca was asked since `from`, and the calls of one command among them. */
 const since = async (box, from) => (await box.orca.calls()).slice(from);

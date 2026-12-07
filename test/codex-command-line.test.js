@@ -18,8 +18,10 @@
 // line is not the kit's resume of `id` (undefined when it is); and
 // `freshStartFault(line)`, why it is not the kit's fresh start (undefined when
 // it is). Every expected value here is written out by hand from Orca's source
-// and the kit's launch line (src/launch.js: `codex [resume] --approve-for-me
-// --no-daemon …`, the id last on a resume).
+// and the kit's launch line (src/launch.js: `codex [resume <id>]
+// --approve-for-me --no-daemon …`). On a resume the id comes straight after
+// `resume`, where Orca 1.4.291 reads the conversation a Codex resume names
+// (#885); before #885 it was the last word.
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -41,14 +43,13 @@ const ORCA_FRONT = [
 /** The SSH marker Orca blanks, first of all when it is there. */
 const SSH_FRONT = "-c shell_environment_policy.set.SSH_CONNECTION=''";
 
-/** The kit's own words after the resume subcommand, as a system test's Codex session has them, the id last. */
+/** The kit's own words from the resume subcommand on, as a system test's Codex session has them, the id straight after resume (#885). */
 const KIT_RESUME = [
-  'resume', '--approve-for-me', '--no-daemon',
+  'resume', ID, '--approve-for-me', '--no-daemon',
   '-c', 'sandbox_workspace_write.network_access=true',
   '-c', 'projects={"/private/var/folders/x1/T/obk-system-restart-codex-Ab1c"={trust_level="trusted"}}',
   '--dangerously-bypass-hook-trust',
   '-c', 'tui.show_tooltips=false', '-c', 'features.sleep_tool=false', '-c', 'check_for_update_on_startup=false',
-  ID,
 ];
 
 /** The kit's own words on a fresh start: no subcommand, and the prompt last, as ps shows it with its spaces. */
@@ -98,10 +99,10 @@ test('R2: the scan of identity pairs stops at the first word that is not one, an
 });
 
 test('R2: a pair with a word glued after its closing apostrophe is one word, not Orca\'s pair, and not the resume that follows', () => {
-  const read = codexCommandOf(line('codex', "-c shell_environment_policy.set.ORCA_PANE_KEY='p'resume --approve-for-me --no-daemon", ID));
+  const read = codexCommandOf(line('codex', "-c shell_environment_policy.set.ORCA_PANE_KEY='p'resume", ID, '--approve-for-me --no-daemon'));
   assert.deepEqual(read.identity, []);
-  assert.deepEqual(read.args, ['-c', "shell_environment_policy.set.ORCA_PANE_KEY='p'resume", '--approve-for-me', '--no-daemon', ID]);
-  assert.equal(typeof resumeFault(line('codex', "-c shell_environment_policy.set.ORCA_PANE_KEY='p'resume --approve-for-me --no-daemon", ID), ID), 'string');
+  assert.deepEqual(read.args, ['-c', "shell_environment_policy.set.ORCA_PANE_KEY='p'resume", ID, '--approve-for-me', '--no-daemon']);
+  assert.equal(typeof resumeFault(line('codex', "-c shell_environment_policy.set.ORCA_PANE_KEY='p'resume", ID, '--approve-for-me --no-daemon'), ID), 'string');
 });
 
 // ------------------------------------------------------------- resumeFault
@@ -169,24 +170,30 @@ test('R2: the harness is codex, and only codex', () => {
 test('R2: the first word after the identity pairs is resume, or it is not a resume', () => {
   const words = KIT_RESUME.slice(1).join(' ');
   assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, words), ID), 'string', 'no resume at all');
-  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, '--approve-for-me resume --no-daemon', ID), ID), 'string', 'resume, but not first');
-  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resumed --approve-for-me --no-daemon', ID), ID), 'string', 'a word that only starts with resume');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, '--approve-for-me resume', ID, '--no-daemon'), ID), 'string', 'resume, but not first');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resumed', ID, '--approve-for-me --no-daemon'), ID), 'string', 'a word that only starts with resume');
 });
 
 test('R2: --no-daemon is there once, straight after --approve-for-me', () => {
-  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume --approve-for-me', ID), ID), 'string', 'no --no-daemon');
-  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume --approve-for-me --no-daemon --no-daemon', ID), ID), 'string', '--no-daemon twice');
-  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume --approve-for-me --no-daemon -c x=1 --no-daemon', ID), ID), 'string', '--no-daemon twice, apart');
-  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume --approve-for-me -c x=1 --no-daemon', ID), ID), 'string', '--no-daemon, not straight after');
-  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume --no-daemon --approve-for-me', ID), ID), 'string', 'the two the other way round');
-  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume --no-daemon', ID), ID), 'string', 'no --approve-for-me');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume', ID, '--approve-for-me'), ID), 'string', 'no --no-daemon');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume', ID, '--approve-for-me --no-daemon --no-daemon'), ID), 'string', '--no-daemon twice');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume', ID, '--approve-for-me --no-daemon -c x=1 --no-daemon'), ID), 'string', '--no-daemon twice, apart');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume', ID, '--approve-for-me -c x=1 --no-daemon'), ID), 'string', '--no-daemon, not straight after');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume', ID, '--no-daemon --approve-for-me'), ID), 'string', 'the two the other way round');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume', ID, '--no-daemon'), ID), 'string', 'no --approve-for-me');
   assert.equal(resumeFault(line('codex', "-c shell_environment_policy.set.ORCA_USER_DATA_PATH='/x --no-daemon y'", KIT_RESUME.join(' ')), ID), undefined, 'a --no-daemon inside an identity value is not one of the kit\'s');
 });
 
-test('R2: the book\'s id is the last word, and no other id', () => {
+// #885: Orca 1.4.291 reads the word straight after `resume` as the
+// conversation, so that is where the book's id is; the last word, where it was
+// before #885, is no longer the kit's resume.
+test('R2: the book\'s id is the word straight after resume, and no other id', () => {
+  assert.equal(resumeFault(line('codex', ORCA_FRONT, 'resume', ID, '--approve-for-me --no-daemon -c x=1'), ID), undefined, 'the id straight after resume, words after it');
   assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, KIT_RESUME.join(' ')), '019a6d2e-0000-7b30-9a41-3c2d8e7f6a10'), 'string', 'another id');
-  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume --approve-for-me --no-daemon', ID, '-c x=1'), ID), 'string', 'the id, but not last');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume --approve-for-me --no-daemon', ID), ID), 'string', 'the id last, as before #885');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume -c x=1', ID, '--approve-for-me --no-daemon'), ID), 'string', 'the id, but a word between resume and it');
   assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume --approve-for-me --no-daemon'), ID), 'string', 'no id at all');
+  assert.equal(typeof resumeFault(line('codex', ORCA_FRONT, 'resume'), ID), 'string', 'resume alone');
 });
 
 test('R2: white space around the line, as ps may leave it, changes nothing', () => {
