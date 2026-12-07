@@ -37,6 +37,12 @@
 //   R8  The hook makes no Orca call in any of these cases.
 //   R9  A report in T0 from a harness the session started inside itself (the
 //       "nested" chain) moves no book.
+//   R10 (the review of PR #887) The hook moves the book only while it holds the
+//       session's mailbox turn, which `obk message check` holds while it binds
+//       the Run and reads (#321). It waits for the turn a short time only. When
+//       the turn does not come, the book does not change, and the hook prints one
+//       plain line that names `<bot>/<S>` and the tab the book keeps (T1), with
+//       no stop order and no Orca call. When it comes, the book moves as in R2.
 //
 // The wording is not pinned beyond the names the requirement gives and the stop
 // orders it forbids. Every quiet or unchanged case stands beside a case in the
@@ -55,6 +61,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
@@ -65,6 +72,7 @@ import {
   createSandbox,
   hooksIn,
   kitHooksIn,
+  launchLineEnv,
   orcaCallsOf,
   recordSession,
   sessionIn,
@@ -137,12 +145,16 @@ function orcaItself(box, args) {
  * #884's world: Orca closes daily's tab T1 by itself (on 1.4.291 that also
  * takes daily's Run off it, #858), and opens T0 in the same project, a Claude
  * Code or Codex tab of its own with nothing of the kit's typed into it.
+ * `closeT1: false` opens T0 while T1 is still there (R10: a check that T1's
+ * session started is still in flight).
  */
-async function orcaReopens(box, world) {
+async function orcaReopens(box, world, { closeT1 = true } = {}) {
   const t1 = (await box.orca.terminals()).find((terminal) => terminal.tabId === world.t1);
   assert.ok(t1 !== undefined, `the premise: Orca has daily's tab ${world.t1} before it goes`);
-  const closed = orcaItself(box, ['terminal', 'close', '--terminal', t1.handle, '--tab']);
-  assert.equal(closed.ok, true, `the premise: Orca closes T1: ${JSON.stringify(closed)}`);
+  if (closeT1) {
+    const closed = orcaItself(box, ['terminal', 'close', '--terminal', t1.handle, '--tab']);
+    assert.equal(closed.ok, true, `the premise: Orca closes T1: ${JSON.stringify(closed)}`);
+  }
 
   const { typed: _typed, notices: _notices, startedWith: _startedWith, ...shape } = t1;
   const t0 = {
@@ -160,11 +172,13 @@ async function orcaReopens(box, world) {
   await box.orca.set({ terminals: [...await box.orca.terminals(), t0] });
 
   const tabIds = (await box.orca.terminals()).map((terminal) => terminal.tabId);
-  assert.ok(!tabIds.includes(world.t1), `the premise: Orca has no tab T1 now, got: ${JSON.stringify(tabIds)}`);
   assert.ok(tabIds.includes(T0), `the premise: Orca has T0, got: ${JSON.stringify(tabIds)}`);
+  if (!closeT1) return t1;
+  assert.ok(!tabIds.includes(world.t1), `the premise: Orca has no tab T1 now, got: ${JSON.stringify(tabIds)}`);
   const { mailbox } = await sessionIn(world.bots, world.bot, 'daily');
   const run = (await box.orca.runs()).find((one) => one.id === mailbox);
   assert.equal(run?.coordinator_handle, null, `the premise: on Orca ${ORCA} daily's Run has no coordinator once T1 is gone, got: ${JSON.stringify(run)}`);
+  return t1;
 }
 
 /** A letter from Bot Father's session to `bot`/daily, sent from a plain shell, left unread. */
@@ -656,4 +670,62 @@ test('R9 C reported in T0 by a harness the session started inside itself moves n
   }
 
   await assertC0Moves(box, world);
+});
+
+// ---------------------------------------------------------------- R10
+
+/** Wait, a bounded time, until `file` is there. */
+async function untilThere(file, ms, what) {
+  const deadline = Date.now() + ms;
+  while (!existsSync(file)) {
+    assert.ok(Date.now() < deadline, what);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
+test('R10 a message check of daily holds the mailbox turn: the hook in T0 leaves the book as it was and names api-bot/daily and T1, the check binds the Run to the tab the book names; once it is done, C in T0 moves daily', async (t) => {
+  const box = await createSandbox(t);
+  const world = await booked(box);
+  await letterFor(box, world);
+  // Orca has opened T0 and resumed C there, while daily's own check, started in
+  // T1, is still in flight.
+  const t1 = await orcaReopens(box, world, { closeT1: false });
+  const { mailbox } = await sessionIn(world.bots, BOT, 'daily');
+
+  // The check's bind is held in the fake Orca until the test lets it go, the
+  // way the reviewer's probe held it: the next `orchestration run-use` from T1.
+  // 30 s is longer than any wait the hook may use within its 10 s timeout; the
+  // test lets it go as soon as the hook has answered.
+  const gate = path.join(box.root, 'mail-gate');
+  const runUses = orcaCallsOf(await box.orca.calls(), 'orchestration run-use').length;
+  await box.orca.set({ hold: { command: 'orchestration run-use', gate, from: runUses, when: { ORCA_TERMINAL_HANDLE: t1.handle }, ms: 30_000 } });
+  let released = false;
+  const release = async () => {
+    if (released) return;
+    released = true;
+    await writeFile(`${gate}.go`, 'go\n');
+  };
+  t.after(release);
+  const checking = box.run(['message', 'check', '--bots', 'bots', '--bot', BOT, '--session', 'daily'], {
+    env: { ...box.env, ORCA_TAB_ID: t1.tabId, ORCA_TERMINAL_HANDLE: t1.handle, ...launchLineEnv(box) },
+  });
+  await untilThere(`${gate}.held`, 20_000, 'the premise: daily\'s check reached its bind of the Run (orchestration run-use) from T1');
+  const before = await bookText(world.bots);
+
+  const ran = await hook(box, world, { tab: T0, session: world.C, line: ['--resume', world.C], label: 'C in T0 while the check holds the turn' });
+
+  assert.ok(!existsSync(`${gate}.done`), 'the premise: the check was held for the whole of the hook\'s run');
+  assert.equal(await bookText(world.bots), before, 'R10: the turn did not come, so the book is not changed at all, byte for byte');
+  await assertGuardLine(ran, world, 'C in T0 while the check holds the turn');
+
+  await release();
+  const checked = await checking;
+  assert.equal(checked.code, 0, `the premise: daily's check finishes once it is let go:\n${checked.stdout}${checked.stderr}`);
+  const kept = await sessionIn(world.bots, BOT, 'daily');
+  const run = (await box.orca.runs()).find((one) => one.id === mailbox);
+  const holder = (await box.orca.terminals()).find((terminal) => terminal.tabId === kept.tab);
+  assert.equal(run?.coordinator_handle, holder?.handle, `R10: mail and book agree: the Run is bound to the tab the book names (${kept.tab}), got: ${JSON.stringify(run)}`);
+
+  // The contrast: the turn is free now, and the same report moves daily to T0.
+  await assertC0Moves(box, world, 'C in T0 once the check is done');
 });
