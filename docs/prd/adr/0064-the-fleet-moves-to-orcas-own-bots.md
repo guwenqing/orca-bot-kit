@@ -67,7 +67,7 @@ bot docs; Orca 1.4.295 is installed on 2026-12-07):
 - A bot has a home folder that Orca keeps under `~/.orca/bots`, in a hidden
   Bots project group. It holds the bot's `SOUL.md`, `MEMORY.md` and memory
   folder. Orca writes the bot's `AGENTS.md`, `CLAUDE.md` and `bot.json` itself,
-  and writes them again over a change.
+  and writes `AGENTS.md` and `CLAUDE.md` again over a change.
 - A bot talks in a Home Chat, and in side chats that share its `SOUL.md` and
   `MEMORY.md`. `/clear` becomes a new Home Chat, and the old one stays in the
   history.
