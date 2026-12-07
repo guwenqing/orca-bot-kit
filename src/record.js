@@ -13,7 +13,7 @@ import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-import { forgetClaimed, readBook, rememberSession, sessionIdsIn, updateBook, withUnclaimed } from './book.js';
+import { forgetClaimed, readBook, rememberSession, sessionIdsIn, takeMailboxTurn, updateBook, withUnclaimed } from './book.js';
 import { botDir, readBot } from './bot.js';
 import { conversationsIn } from './conversations.js';
 import { claudeTextFolder, harnessOf, kitFolders, SHELL_ENV, startPrompt, workDirOf } from './launch.js';
@@ -84,11 +84,13 @@ export async function recordSession(bots, name, said, tabId, shellPid) {
   const home = realpathSync(botDir(bots, name));
   // A tab no session of this bot owns: Bot Father's ops tab, or somebody else's
   // work. The kit writes nothing down about tabs it does not keep. But a
-  // conversation the book holds for a session in another tab, or the last one
-  // of a retired session, is a copy, as when Orca brings an old tab back from
-  // its saved state (#862). The copy is told so, at its start.
-  const book = readBook(home);
-  if (sessionAt(book, tabId) === undefined) return copyNotice(name, book, said, tabId);
+  // conversation the book holds for a session in another tab is that session,
+  // which Orca opened again in a tab of its own once the kit's tab was gone
+  // (#884). The book follows it there, so that its mail and records work.
+  if (sessionAt(readBook(home), tabId) === undefined) {
+    const reopened = await followReopened(home, name, said, tabId, shellPid);
+    if (reopened !== MOVED) return reopened;
+  }
 
   // Which harness reported is read from the process table. Where ps cannot
   // read it, the report cannot be placed, so nothing is written down; but the
@@ -321,41 +323,107 @@ function systemNote(was, launched, source) {
   return typeof recorded === 'string' ? { system: recorded } : {};
 }
 
-/**
- * What the hook says in a tab that no session of the bot owns, when the
- * conversation it reports is one the book holds now: a session's, in the tab
- * the book names for it, or a retired session's last one (#862). Orca keeps old
- * tabs in its saved state and can bring one back by itself, with a bare resume
- * of the conversation it last ran, while the session runs on in its booked tab
- * (tech notes, section 1). The kit cannot close a tab that only sleeps, and
- * does not write Orca's files, so it tells the copy when it starts. The book is
- * not changed, and the copy gets no duty: it is not the session. A tab of the
- * bot's book is the only one the kit types into, so the user closes it.
- * Undefined when the conversation is no session's now.
- */
-function copyNotice(botName, book, said, tabId) {
-  const live = Object.entries(book.sessions).find(([, entry]) => entry?.session === said.session_id);
-  const retired = live === undefined && Array.isArray(book.retired)
-    ? book.retired.find((entry) => entry?.session === said.session_id && typeof entry?.name === 'string')
-    : undefined;
-  if (live === undefined && retired === undefined) return undefined;
+/** What followReopened answers when the book now names this tab for the session. */
+const MOVED = Symbol('moved');
 
-  const who = `${botName}/${live === undefined ? retired.name : live[0]}`;
-  const booked = (live?.[1] ?? retired).tab;
-  const copy = `This tab (${tabId}) runs a copy of the conversation ${said.session_id} of ${who}.`;
-  const where = live !== undefined
-    ? (typeof booked === 'string'
-      ? ` The kit keeps ${who} in tab ${booked}, and this tab is not that tab. Orca can bring an old tab back from its saved state, so the conversation can now run in two tabs at once.`
-      : ` The kit keeps ${who} in no tab now, and this tab is not one of the kit's. Orca can bring an old tab back from its saved state.`)
-    : ` ${who} was retired${typeof retired.retired === 'string' ? ` at ${retired.retired}` : ''}.${typeof booked === 'string' ? ` Its last tab was ${booked}${booked === tabId ? ', this tab' : ''}.` : ''} Orca can bring an old tab back from its saved state.`;
-  const go = live !== undefined && typeof booked === 'string' ? ` and to talk to ${who} in tab ${booked}` : '';
-  const text = `${copy}${where} Do no work in this tab: run no command, no tool and no scheduled job, and change no file. Tell the user that this tab ${tabId} is a copy of ${who}, and ask them to close this tab${go}. The kit does not close it or type into it.`;
-  return { hookSpecificOutput: { hookEventName: said.hook_event_name, additionalContext: text } };
+/**
+ * What the hook does in a tab that no session of the bot owns, when the
+ * conversation it reports is the one the book holds for a session (#884).
+ * Orca opens a session again in a tab of its own, with a bare resume of its
+ * conversation, after its terminal host stopped and the kit's tab with it.
+ * That is the session, and the only one running the conversation, so the book
+ * now names this tab for it: its mail and its records then work here, with no
+ * restart. The session's own path then goes on as in any tab of the book.
+ *
+ * Not when the process table shows another harness that runs the same
+ * conversation: then the book stays, and the session is told in one line
+ * where the kit keeps it. Where the table cannot tell, the book follows, since
+ * Orca does not open a conversation again that a live pane holds, and Bot
+ * Father's checks name a real second run. A report from a harness that the
+ * session started inside itself is not the session's, and a retired session's
+ * conversation is no session's now: nothing is said or written for either.
+ * When the session's mailbox turn does not come in time, the book stays, and
+ * the session is told so in one line.
+ *
+ * Answers MOVED, the line, or undefined when there is nothing to say.
+ */
+async function followReopened(home, botName, said, tabId, shellPid) {
+  const held = sessionHolding(readBook(home), said.session_id);
+  if (held === undefined) return undefined;
+  const [session, entry] = held;
+
+  const table = readProcessTable();
+  if (table.unreadable === undefined) {
+    if (!startedTheSession(shellPid, process.pid, table.tree)) return undefined;
+    if (anotherRuns(said.session_id, table.tree)) {
+      const where = typeof entry.tab === 'string' ? `in tab ${entry.tab}` : 'in no tab now';
+      const text = `The kit keeps ${botName}/${session} ${where}, not in this tab ${tabId}: another process runs the conversation ${said.session_id} as well. So the kit's mail and records of ${botName}/${session} go to that tab, and not to this one.`;
+      return { hookSpecificOutput: { hookEventName: said.hook_event_name, additionalContext: text } };
+    }
+  }
+
+  // Only in the session's mailbox turn, as `up` writes a new tab (#321): a
+  // check at work binds the Run to the tab the book named when it began. The
+  // hook waits for it a short time only, inside the harness's own timeout.
+  const turn = takeMailboxTurn(home, session, HOOK_TURN_MS);
+  if (turn === undefined) {
+    const where = typeof entry.tab === 'string' ? `in tab ${entry.tab}` : 'in no tab now';
+    const text = `The kit keeps ${botName}/${session} ${where}, not in this tab ${tabId}: another kit command was at work on its mailbox. So the kit's mail and records of ${botName}/${session} go to that tab, and not to this one. Ask Bot Father to look at ${botName}/${session}: the book keeps it ${where}, and it runs in this tab ${tabId}.`;
+    return { hookSpecificOutput: { hookEventName: said.hook_event_name, additionalContext: text } };
+  }
+
+  let moved = false;
+  try {
+    await updateBook(home, (book) => {
+      // Read again under the lock: another report may have moved it first.
+      if (sessionAt(book, tabId) !== undefined) {
+        moved = true;
+        return book;
+      }
+      const found = sessionHolding(book, said.session_id);
+      if (found === undefined) return book;
+      book.sessions[found[0]] = { ...found[1], tab: tabId };
+      moved = true;
+      return book;
+    });
+  } finally {
+    turn.release();
+  }
+  return moved ? MOVED : undefined;
+}
+
+/** How long the hook waits for a session's mailbox turn: well inside its 10 s timeout (src/hooks.js). */
+const HOOK_TURN_MS = 3000;
+
+/**
+ * Whether a process other than this hook and the processes above it has the
+ * conversation `id` as a word of its own on its line, before any ` -- `: the
+ * `--resume <id>` of Claude Code, the `resume <id>` of Codex. A line that
+ * cannot be read tells nothing.
+ */
+function anotherRuns(id, tree) {
+  const listed = spawnSync('ps', ['-Ao', 'pid=,args='], { encoding: 'utf8' });
+  if (listed.error !== undefined || listed.status !== 0) return false;
+
+  const mine = new Set();
+  for (let pid = process.pid; pid > 1 && !mine.has(pid); pid = tree.get(pid)?.ppid ?? 0) mine.add(pid);
+
+  return listed.stdout.split('\n').some((line) => {
+    const said = line.trim().match(/^([0-9]+)\s+(.*)$/);
+    if (said === null || mine.has(Number(said[1]))) return false;
+    const end = said[2].indexOf(' -- ');
+    const words = (end < 0 ? said[2] : said[2].slice(0, end)).split(/\s+/);
+    return words.some((word) => word === id || word.endsWith(`=${id}`));
+  });
 }
 
 /** The session of this bot that owns `tabId`, with what the book holds for it. */
 const sessionAt = (book, tabId) =>
   Object.entries(book.sessions).find(([, entry]) => entry?.tab === tabId);
+
+/** The session of this bot whose conversation the book holds as `id`. */
+const sessionHolding = (book, id) =>
+  Object.entries(book.sessions).find(([, entry]) => entry?.session === id);
 
 /**
  * The conversations of this bot home that nobody claims, for the session that

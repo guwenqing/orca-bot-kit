@@ -378,8 +378,9 @@ export function takeProjectTurn(home) {
 /**
  * One session's turn at its mailbox (#321): held by `session mailbox` for its
  * whole step, by `message check` in the session's own tab for its bind, read and
- * ack, and by `up` while it writes a new tab for the session into the book. So
- * the book never moves to another tab while a step or a check is at work, and a
+ * ack, by `up` while it writes a new tab for the session into the book, and
+ * by the hook while it writes a tab that Orca opened again for the session
+ * into the book (#884). So the book never moves to another tab while a step or a check is at work, and a
  * step or check that waited reads the book again once it has its turn: two
  * starts of one session at once leave its mailbox bound to the tab the book
  * names, and nothing is read from the one it no longer does.
@@ -388,13 +389,13 @@ export function takeProjectTurn(home) {
  * write, and a session's hook must never wait behind Orca for it. Taken before
  * the book's and never while holding it, so neither waits on the other.
  *
- * Returns `{ release }`, or undefined when the turn did not come in
- * `MAILBOX_WAIT_MS`: the caller says what it left, and a launch line goes on
- * to its harness whatever happened here.
+ * Returns `{ release }`, or undefined when the turn did not come in `waitMs`,
+ * by default `MAILBOX_WAIT_MS`: the caller says what it left, and a launch
+ * line goes on to its harness whatever happened here.
  */
-export function takeMailboxTurn(home, session) {
+export function takeMailboxTurn(home, session, waitMs = MAILBOX_WAIT_MS) {
   try {
-    return lockOn(mailboxLockFile(home, session), MAILBOX_WAIT_MS);
+    return lockOn(mailboxLockFile(home, session), waitMs);
   } catch (error) {
     if (error.errcode === SQLITE_BUSY) return undefined;
     throw error;
