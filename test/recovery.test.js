@@ -31,6 +31,7 @@ import {
   createSandbox,
   orcaCallsOf,
   sessionTabIds,
+  spellingsOf,
   TAB_TITLES,
   tokenless,
   typedInto,
@@ -43,6 +44,12 @@ const AFTER_THE_TAB_EXISTS = {
   // The session's tab is made first; this breaks the plain tab that follows it.
   'opening the plain tab': { 'terminal create': { code: 'runtime_error', message: 'no room for another tab', after: 1 } },
 };
+
+// A run that died typing the harness in typed nothing, so the session's tab
+// holds only its shell. Since #886 the next `up` types nothing into such a
+// tab, says the session is not running with its restart, and exits 1. In the
+// other two the harness was typed in and is in front, so `up` exits 0.
+const SHELL_LEFT_IN_FRONT = new Set(['typing the harness in']);
 
 for (const [label, failure] of Object.entries(AFTER_THE_TAB_EXISTS)) {
   test(`a run that died ${label} leaves the session in the book`, async (t) => {
@@ -70,7 +77,19 @@ for (const [label, failure] of Object.entries(AFTER_THE_TAB_EXISTS)) {
     await box.orca.set({ fail: {} });
     const again = await box.run(['up', '--bots', 'bots']);
 
-    assert.equal(again.code, 0, again.stderr);
+    if (SHELL_LEFT_IN_FRONT.has(label)) {
+      // #886: the tab holds only its shell, so up says the session is not
+      // running, names its restart, types nothing into it, and exits 1.
+      assert.equal(again.code, 1, `the session is not running, so up exits 1, got ${again.code}:\n${again.stdout}${again.stderr}`);
+      assert.match(again.stdout, /\b(?:not|isn't|no longer)\s+running\b|\bdown\b/i, `the report says the session is not running, got: ${again.stdout}`);
+      const restart = again.stdout.split('\n').find((line) => spellingsOf(box.cli).some((cli) => line.includes(`${cli} restart `)));
+      assert.ok(restart, `the report names the kit's own restart, got: ${again.stdout}`);
+      assert.ok(restart.includes('--bot bot-father') && /--session daily\b/.test(restart), `for Bot Father's daily, got: ${restart}`);
+      const now = (await box.orca.terminals()).find((one) => one.tabId === orphan.tabId);
+      assert.deepEqual(typedInto(now), typedInto(orphan), 'nothing is typed into the tab the first run made');
+    } else {
+      assert.equal(again.code, 0, again.stderr);
+    }
     const { inBook, leftovers, terminals } = await botFatherTabs(box, box.path('bots'));
     assert.equal(terminals.length, 2, `the same session and one plain tab, got: ${JSON.stringify(terminals)}`);
     assert.equal(inBook.length, 1);
