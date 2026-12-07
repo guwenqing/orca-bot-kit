@@ -167,7 +167,9 @@ Usage:
                             there too. It works in
                             work/<session>, and has the task as its start
                             prompt. The kit reads a --prompt-file once, here,
-                            and keeps its text, so the file may go. The book
+                            and keeps its text, so the file may go. A relative
+                            --prompt-file is read from the folder you run
+                            this in, not from the bot home. The book
                             records it as temporary, made by you.
                             --role takes the harness, model, effort and context
                             of an option of a role in the bot's temp_roles, the

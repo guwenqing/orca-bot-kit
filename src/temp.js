@@ -28,13 +28,14 @@
 // same command run again with that access goes through.
 
 import { readFileSync, rmSync } from 'node:fs';
+import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
 import { writeKitFile } from './kit-files.js';
 import { readBook, takeLineTurn, TYPING_HELD, TYPING_WAIT_MS, updateBook } from './book.js';
 import { addSession, dropSession, NAME, readBot, tempRoles } from './bot.js';
 import { untrustedKitHooks } from './hook-trust.js';
-import { approvalRank, DEFAULT_APPROVAL, harnessOf, isShortPrompt, ownCli, piApprovalTrouble, promptFile, refuseApprovalArgs, set, shellWord, startPrompt, workDirOf } from './launch.js';
+import { approvalRank, DEFAULT_APPROVAL, harnessOf, isShortPrompt, ownCli, piApprovalTrouble, refuseApprovalArgs, set, shellWord, startPrompt, workDirOf } from './launch.js';
 import { findSession, sessionInTab } from './message.js';
 import { orca, screenRows, tabs } from './orca.js';
 import { piTrouble } from './pi.js';
@@ -337,9 +338,13 @@ function refuseNested(bots, caller, book) {
   }
 }
 
-/** The text of the task in the file a make was given, read against the bot home, or the refusal. */
+/**
+ * The text of the task in the file a make was given, or the refusal. A relative
+ * path is read against the folder the make runs in, as a path given to a
+ * command is: the text is kept, so nothing ties the file to the bot home (#895).
+ */
 function taskIn(caller, name, file) {
-  const at = promptFile({ prompt_file: file }, caller.home);
+  const at = path.resolve(file);
   try {
     return readFileSync(at, 'utf8');
   } catch (error) {
