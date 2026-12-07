@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-64
     kind: choice
-    text_sha256: eb5f929f19ca3779c03bd35936fdabd8f1f8d9be267f939aa990e1e20c15719b
+    text_sha256: 357d86bee94492d91f7c884a98bbf08ea1b0cdfec0c7bebc076eaf1c80fd098c
     display: "ADR-64 (0, ADR 0064: Orca is the host, the fleet moves to Orca's own bots, and the kit becomes their add-on)"
