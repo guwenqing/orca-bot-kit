@@ -1,0 +1,19 @@
+schema: assuredloop/1
+request: orca-native-bots
+tier: "1"
+status: open
+sources:
+  - file: 2026-12-07-owner-words.md
+    kind: owner-words
+    sha256: 86834b575fa960c49fa2d241b08aa0b79af6baac014bda5e222d4f13b76a60a5
+    taken: 2026-12-07T16:58Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9
+    title: The fleet moves to Orca's own bots, and the kit becomes their add-on
+signoff: []
+decisions: []
+tasks: []
+bindings:
+  - { holder: orca-native-bots/R1, link: from, target: orca-native-bots/2026-12-07-owner-words.md, holder_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_sha256: 86834b575fa960c49fa2d241b08aa0b79af6baac014bda5e222d4f13b76a60a5 }
