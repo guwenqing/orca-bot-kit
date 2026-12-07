@@ -20,7 +20,8 @@
 // own extra arguments are all still there, in the same order, because a
 // resumed session runs at the same settings as the one it continues — and the
 // two harnesses differ only in where the id goes: Claude Code takes
-// `--resume <id>` as a flag, Codex takes `resume` as a subcommand.
+// `--resume <id>` as a flag, Codex takes `resume <id>` as a subcommand, the id
+// straight after it (#885).
 //
 // A resumed Claude session keeps its address, too (#286): the fleet has been
 // writing to it there. That holds only for an address the kit made for this
@@ -295,7 +296,9 @@ test('a resumed Codex session keeps its --add-dir for a work dir outside the bot
 // #330: a `codex resume` on Codex 0.157.1 was seen to fail with "Cannot use the
 // shared background server ... rerun the same command with --no-daemon". So a
 // resume carries `--no-daemon` as a fresh start does, straight after the
-// approval flags, and the id stays last. A Claude resume never carries it.
+// approval flags. Since #885 the id comes straight after `resume`, where Orca
+// 1.4.291 reads the conversation a Codex resume names (it was last before). A
+// Claude resume never carries it.
 for (const [approval, codexFlags, claudeFlags] of [
   ['auto', ['--approve-for-me'], ['--permission-mode', 'auto']],
   ['ask', ['-a', 'on-request'], ['--permission-mode', 'manual']],
@@ -313,11 +316,11 @@ for (const [approval, codexFlags, claudeFlags] of [
 
     assert.deepEqual(await argvOf(box, again.typed[0], fake), [
       'resume',
+      'sess-1',
       ...codexFlags,
       '--no-daemon',
       '-c', 'sandbox_workspace_write.network_access=true',
       ...kitAddDirs(bots, 'api-bot'),
-      'sess-1',
     ]);
   });
 
@@ -358,6 +361,7 @@ test('#330: a resumed Codex session with every setting keeps --no-daemon once, s
 
   assert.deepEqual(await argvOf(box, again.typed[0], fake), [
     'resume',
+    'sess-1',
     '-a', 'on-request',
     '--no-daemon',
     '-c', 'sandbox_workspace_write.network_access=true',
@@ -367,7 +371,6 @@ test('#330: a resumed Codex session with every setting keeps --no-daemon once, s
     '--add-dir', outside,
     ...kitAddDirs(bots, 'api-bot'),
     '--search',
-    'sess-1',
   ]);
 });
 
@@ -386,12 +389,12 @@ test('#330: a resumed Codex session whose extra args carry --no-daemon gets it o
 
   assert.deepEqual(await argvOf(box, again.typed[0], fake), [
     'resume',
+    'sess-1',
     '--approve-for-me',
     '-c', 'sandbox_workspace_write.network_access=true',
     ...kitAddDirs(bots, 'api-bot'),
     '--search',
     '--no-daemon',
-    'sess-1',
   ]);
 });
 
@@ -415,13 +418,13 @@ test('#330: a resumed Codex session whose extra_args string carries --no-daemon 
 
   assert.deepEqual(await argvOf(box, again.typed[0], fake), [
     'resume',
+    'sess-1',
     '--approve-for-me',
     '-c', 'sandbox_workspace_write.network_access=true',
     ...kitAddDirs(bots, 'api-bot'),
     '--search',
     '--no-daemon',
     '--profile', 'mine',
-    'sess-1',
   ]);
 });
 
@@ -452,12 +455,12 @@ for (const [quoting, scalar] of [
 
     assert.deepEqual(await argvOf(box, again.typed[0], fake), [
       'resume',
+      'sess-1',
       '--approve-for-me',
       '-c', 'sandbox_workspace_write.network_access=true',
       ...kitAddDirs(bots, 'api-bot'),
       '--search',
       '--no-daemon',
-      'sess-1',
     ]);
   });
 }
@@ -498,12 +501,12 @@ for (const [spelled, scalar] of [
 
     assert.deepEqual(await resumedWithExtraArgs(box, fake, scalar), [
       'resume',
+      'sess-1',
       '--approve-for-me',
       '-c', 'sandbox_workspace_write.network_access=true',
       ...kitAddDirs(box.path('bots'), 'api-bot'),
       '--search',
       '--no-daemon',
-      'sess-1',
     ]);
   });
 }
@@ -521,12 +524,12 @@ for (const [quoting, scalar] of [
 
     assert.deepEqual(await resumedWithExtraArgs(box, fake, scalar), [
       'resume',
+      'sess-1',
       '--approve-for-me',
       '--no-daemon',
       '-c', 'sandbox_workspace_write.network_access=true',
       ...kitAddDirs(box.path('bots'), 'api-bot'),
       '--add-dir', '/tmp/foo --no-daemon bar',
-      'sess-1',
     ]);
   });
 }

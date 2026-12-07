@@ -155,7 +155,7 @@ const freshLine = (box, harness, name = 'daily') => `${bareLaunch(box, harness, 
 /** The line a session resumes `id` on: Claude Code by the flag, Codex by the subcommand. */
 const resumeLine = (box, harness, id, name = 'daily') => (harness === 'claude'
   ? `${bareLaunch(box, 'claude', BOT, name)} --resume ${id}`
-  : bareLaunch(box, 'codex', BOT, name).replace(/ codex /, ' codex resume ') + ` ${id}`);
+  : bareLaunch(box, 'codex', BOT, name).replace(/ codex /, ` codex resume ${id} `));
 
 /**
  * The book's history for `name` ends with `id`, gone for having no

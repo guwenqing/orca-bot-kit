@@ -700,6 +700,16 @@ No such process` and exit 1. **verified** (live, 2026-10-10, macOS 27.0.1, by de
 
 Orca stores a resume record per pane key (`sleepingAgentSessionsByPaneKey`) and relaunches with `claude --resume <id>` / `codex resume <id>`. Closing a tab drops the record. Orca's Session History can find old transcripts but does not know which bot and session they belonged to. This is why the kit keeps its own book (ADR 0012).
 
+**Orca reads a Codex resume's conversation only from the word straight after `resume` (#885).** Read in the Orca 1.4.291 source:
+the terminal send takes the word after `resume` as the target, and a word that starts with `-` gives no target
+(`structured-agent-cli-conversations.ts`, `invocationAfter`). Orca takes a resume with no target as a resume of any
+Codex chat it holds, and refuses it with `agent_session_ownership_unknown` while those chats are not live. A Claude
+line is not hit: Orca finds `--resume <id>` anywhere in it. So the kit types `codex resume <id>` first and its flags
+after the id. codex-cli 0.174.0 parses `codex resume [OPTIONS] [SESSION_ID] [PROMPT]` with options after the id:
+a line with the kit's flags after the id binds the id to `SESSION_ID` and the text after `--` to `PROMPT`.
+**verified** (from codex's parser, with an unknown flag and a third positional added, 2026-12-07). From 03:07Z on
+2026-12-07, Orca refused five kit resumes of paw's two Codex sessions in this way. **seen** (live, issue #885).
+
 ### When Orca restores its tabs by itself (cold restore)
 
 - **Seen on 1.4.210, after the owner's machine restart on 2026-09-25, when Orca also moved from 1.4.209

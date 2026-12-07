@@ -12,7 +12,8 @@
 // joins the words with one space and drops the shell's quoting, so a value
 // with a space in it is read here up to its closing apostrophe, and the kit's
 // words after the pairs are split on white space: a resume line carries no
-// prompt, and the words before a fresh start's prompt hold no space.
+// prompt, and the words before a fresh start's prompt hold no space. The kit's
+// resume names the conversation straight after `resume` (#885).
 
 import path from 'node:path';
 
@@ -65,18 +66,17 @@ function noDaemonFault(args, said) {
 /**
  * Why the ps `line` is not the kit's resume of conversation `id`, or
  * undefined when it is: the program is codex, the first word after Orca's
- * identity arguments is `resume`, `--no-daemon` is there once and straight
- * after `--approve-for-me`, and `id` is the last word.
+ * identity arguments is `resume`, the word straight after it is `id` (where
+ * Orca 1.4.291 reads the conversation a Codex resume names, #885),
+ * and `--no-daemon` is there once and straight after `--approve-for-me`.
  */
 export function resumeFault(line, id) {
   const said = String(line).trim();
   const { program, args } = codexCommandOf(line);
   if (path.basename(program) !== 'codex') return `the harness is not codex: ${said}`;
   if (args[0] !== 'resume') return `the first word after Orca's identity arguments is not resume, but ${JSON.stringify(args[0])}: ${said}`;
-  const daemon = noDaemonFault(args, said);
-  if (daemon !== undefined) return daemon;
-  if (args.at(-1) !== id) return `the last word is not the book's id ${id}: ${said}`;
-  return undefined;
+  if (args[1] !== id) return `the word straight after resume is not the book's id ${id}, but ${JSON.stringify(args[1])}: ${said}`;
+  return noDaemonFault(args, said);
 }
 
 /**
