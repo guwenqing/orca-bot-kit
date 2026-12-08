@@ -87,7 +87,7 @@ paragraphs:
     display: KIT-21 (6.2, [PRD-9] 6.2 Host)
   - id: KIT-22
     kind: rule
-    text_sha256: bd3ae33ecb3a1d711a6fa2d2da9d9c5ff3e1901cc4a0d390ef92f9d3f973ba83
+    text_sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad
     display: KIT-22 (6.2:1, in [PRD-9] 6.2 Host)
   - id: KIT-23
     kind: note
