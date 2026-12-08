@@ -152,14 +152,21 @@ In the night of 2026-12-07 to 2026-12-08, kit-dev/architect ran live checks on
 Orca 1.4.297, with test bots and three test repos of its own, and read Orca
 1.4.297's source:
 
-- A bound project gives a bot's chats only the project's skills, and none of
-  its settings or instructions (Orca's source, `bot-skill-projects.ts`). A
-  worker that a bot starts in the project's folder reads the project's rules
+- A bound project reaches a bot's chats in three ways in Orca's source. Its
+  skills are linked into them (`bot-skill-projects.ts`, which links skills and
+  none of the project's settings, plugins, commands or instructions). Its
+  environment values reach the chat's process. A file that the project's
+  `instructionsPath` names goes into the chat's instructions, but no settings
+  page or command of Orca 1.4.297 sets that field. In the live probes, the bot
+  chats of bound bots did not have the project's `CLAUDE.md` or `AGENTS.md`.
+  A worker that a bot starts in the project's folder reads the project's rules
   files.
-- A bot's binding, its permission and a project's members are owner-only
-  settings. Orca refuses them to every `orca` command, also one that the owner
-  types, and a card's Create sends no project. So a bot bound to a project
-  needs hand steps after Create.
+- A bot's binding and its permission are owner-only settings. Orca refuses
+  them to every `orca` command, also one that the owner types, and a card's
+  Create sends no project. So a bot bound to a project needs a hand step after
+  Create. A project with several repos as members can be made with no hand
+  step, through Orca's runtime method `projectGroup.importNested`, which has no
+  owner-only gate but no CLI command.
 - With a project that holds the repos of an epic, two runs of one task
   differed: the workers worked in the shared checkouts in one run and in git
   worktrees in the other.
@@ -176,9 +183,10 @@ Orca 1.4.297, with test bots and three test repos of its own, and read Orca
 - Claude, in the bot chat and in a worker, loaded a rules file of 29 KB from
   the bot folder's `.claude/rules/`, to its last line.
 - A Codex worker loaded the bot folder's `AGENTS.override.md` of 31 KB, to its
-  last line. It did not apply the bot folder's `.codex/config.toml`, because
-  Orca's shared Codex server starts in `CODEX_HOME` or the home folder
-  (stablyai/orca#60289). Orca 1.4.297 gives Codex no command limits for each
+  last line. It did not apply the bot folder's `.codex/config.toml`
+  (stablyai/orca#60289). Orca's source shows that its shared Codex server
+  starts in `CODEX_HOME` or the home folder. That this is the cause is
+  inferred, not proven. Orca 1.4.297 gives Codex no command limits for each
   bot, so for Codex the bot's rules are instructions only, with no enforcement.
 - A rules file above all the bots' folders, in `~/.orca/bots/`, reached every
   bot chat.

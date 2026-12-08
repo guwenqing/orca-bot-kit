@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-65
     kind: choice
-    text_sha256: 8662b1c3b124e47041074e623f1bae0bee0ac32ef2b89aff34ae3a8f779d05f9
+    text_sha256: 78766188f1cb8d492d070a097932d49f780ec8f86d6f0038554f9f362588a7e2
     display: "ADR-65 (0, ADR 0065: Orca is the host, the kit is built again as add-ons to Orca's own bots, each bot keeps its rules in its own folder and needs no project for its repos, and the bots move one at a time)"
