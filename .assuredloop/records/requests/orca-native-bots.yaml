@@ -25,7 +25,17 @@ requirements:
     version: 3
     sha256: ea94b95abd68233284479003a100866f4eecf3c1b8040b96b2acc6a6aeb640fb
     title: The kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time
-signoff: []
+signoff:
+  - id: S1
+    file: 2026-12-08-signoff.md
+    sha256: 53e09f7b12f65c20a2b31eb214ec60cb5fa5b0c2b087b926b0d7f4b5497400ff
+    signed: 2026-12-08T03:41Z
+    source: https://github.com/guwenqing/orca-bot-kit/issues/900#issuecomment-7505026376 (the owner's answer in the kit-dev/architect session, 2026-12-07 22:41 EST)
+    words: yes
+    presented: "A sign-off ask in the kit-dev/architect session, 2026-12-07 about 22:40 EST: the record explained point by point in Chinese, the two parts that are not the owner's own words named, then the text of R1 version 3 quoted in full; it said that yes signs that text as written."
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 3, sha256: ea94b95abd68233284479003a100866f4eecf3c1b8040b96b2acc6a6aeb640fb }
 decisions: []
 tasks: []
 bindings:
