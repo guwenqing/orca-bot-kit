@@ -1,0 +1,19 @@
+schema: assuredloop/1
+request: orca-native-bots-v4
+tier: "1"
+status: open
+sources:
+  - file: 2026-12-08-owner-words.md
+    kind: owner-words
+    sha256: 355b93ddc8e47c8313fcd57c21389a5e9d6042aeaa1b72e197477e5108eb72fc
+    taken: 2026-12-08T19:41Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567
+    title: The kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time
+signoff: []
+decisions: []
+tasks: []
+bindings:
+  - { holder: orca-native-bots-v4/R1, link: from, target: orca-native-bots-v4/2026-12-08-owner-words.md, holder_sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567, target_sha256: 355b93ddc8e47c8313fcd57c21389a5e9d6042aeaa1b72e197477e5108eb72fc }
