@@ -12,7 +12,17 @@ requirements:
     version: 1
     sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567
     title: The kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time
-signoff: []
+signoff:
+  - id: S1
+    file: 2026-12-08-signoff.md
+    sha256: fbf5905c271ea90f087eabf8e12d81e766ad4dbffa6627b74574b0d5e6077b08
+    signed: 2026-12-08T19:42Z
+    source: https://github.com/guwenqing/orca-bot-kit/issues/902#issuecomment-7528934638
+    words: Sign and do whatever you can
+    presented: "The architect's ask in the owner's session at about 12:37 EST on 2026-12-08: a summary of R1 version 4, which keeps version 3 and adds three things (rules from files in each bot's own folder, the same for the bot chat and its workers; no Orca project for a repo, and none for an epic while the no-project way passes the live checks; a bot that fails those checks stays on obk until one Create press is enough). The full text was in the architect's draft and is word for word in issue 902; it was not shown in the ask itself. The owner had allowed the work to start without agreeing on every part (00:38 EST)."
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 1, sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567 }
 decisions: []
 tasks: []
 bindings:
