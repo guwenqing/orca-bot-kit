@@ -6,7 +6,7 @@ Status: accepted
 
 Date: 2026-12-07.
 Status: accepted.
-Decided by: the owner on 2026-12-06 and 2026-12-07 for the move to Orca's own bots with no lost feature or scenario, one press for each new bot, the loss of the kit's trim of Claude's system prompt, and repos that neither Orca nor the new kit manages, and on the evening of 2026-12-07 for a new kit built first, in a new repo, as plugin-like add-ons, for the move of one bot at a time, and for the take-down of the old kit after the last move (#900), in sign-off S1 of `requests/orca-native-bots/` (to be recorded by the architect); the owner on 2026-12-07 ("as you wish") for the architect's advice that the kit's layer for temporary sessions is not carried into the new kit (#900); the architect, for #900, for the shape of this record and the sentences marked so, where the owner may overrule. Carried over from [ADR 0057](0057-orca-is-the-host.md) for obk until the last bot moves: the owner, in his design session of 2026-09-19, and on 2026-09-20 for the plain folder; the architect, for #232 and PR #260; the owner on 2026-09-24 for calling Orca's runtime through Orca's own client (#224), with the architect deciding how the user is told; the architect, for #329, for the kit's own reading of a tab's screen; the architect, for #298, for asking Orca's runtime who is in front of a tab where `ps` cannot read it; the owner on 2026-09-26 for Orca's own Force Reload after a removal (#343), with the architect deciding how the menu item is found; the architect, for #261, for the launch mark; the owner on 2026-10-11 for fleet mail that types no line into the receiver's tab, with one Escape for urgent mail (#555), as [ADR 0063](0063-messaging-transport.md) records; the architect, for #575; the owner on 2026-11-14 for Claude Code's Remote Control on every Claude Code session the kit starts (#755), as [ADR 0058](0058-remote-control-is-on-for-every-claude-code-session.md) records. The owner may overrule the architect's sentences. Consulted: kit-dev/architect's study "Orca native bot move, report 5" (2026-12-07), with its feature map, scenario map and messaging study, which a GPT model reviewed in four rounds; kit-dev/comms-live, for the live messaging checks. A sentence marked (proposed) is not decided yet.
+Decided by: the owner on 2026-12-06 and 2026-12-07 for the move to Orca's own bots with no lost feature or scenario, one press for each new bot, the loss of the kit's trim of Claude's system prompt, and repos that neither Orca nor the new kit manages, and on the evening of 2026-12-07 for a new kit built first, in a new repo, with plugin-like add-ons as the form the owner prefers, for the move of one bot at a time, and for the take-down of the old kit after the last move (#900), in sign-off S1 of `requests/orca-native-bots/` (to be recorded by the architect); the owner on 2026-12-07 ("as you wish") for the architect's advice that the kit's layer for temporary sessions is not carried into the new kit (#900); the architect, for #900, for the shape of this record and the sentences marked so, where the owner may overrule. Carried over from [ADR 0057](0057-orca-is-the-host.md) for obk until the last bot moves: the owner, in his design session of 2026-09-19, and on 2026-09-20 for the plain folder; the architect, for #232 and PR #260; the owner on 2026-09-24 for calling Orca's runtime through Orca's own client (#224), with the architect deciding how the user is told; the architect, for #329, for the kit's own reading of a tab's screen; the architect, for #298, for asking Orca's runtime who is in front of a tab where `ps` cannot read it; the owner on 2026-09-26 for Orca's own Force Reload after a removal (#343), with the architect deciding how the menu item is found; the architect, for #261, for the launch mark; the owner on 2026-10-11 for fleet mail that types no line into the receiver's tab, with one Escape for urgent mail (#555), as [ADR 0063](0063-messaging-transport.md) records; the architect, for #575; the owner on 2026-11-14 for Claude Code's Remote Control on every Claude Code session the kit starts (#755), as [ADR 0058](0058-remote-control-is-on-for-every-claude-code-session.md) records. The owner may overrule the architect's sentences. Consulted: kit-dev/architect's study "Orca native bot move, report 5" (2026-12-07), with its feature map, scenario map and messaging study, which a GPT model reviewed in four rounds; kit-dev/comms-live, for the live messaging checks. A sentence marked (proposed) is not decided yet.
 Supersedes: [ADR 0057](0057-orca-is-the-host.md).
 
 ## Context
@@ -195,8 +195,9 @@ a time, the bots that moved and the bots that did not run side by side on one
 machine, so the old kit and the new kit must both work at the same time (the
 owner's suggestion, with the architect's yes, 2026-12-07).
 
-The new kit gives the missing parts as plugin-like add-ons, and as several
-add-ons where the parts differ (the owner, 2026-12-07). How the parts are cut,
+The new kit should give the missing parts as plugin-like add-ons, and as
+several add-ons where the parts differ. This is the owner's preference, not a
+must (2026-12-07: "我比较希望于", "I would rather"). How the parts are cut,
 what form an add-on takes (an Orca plugin or another form), the new repo's
 name and the order in which the bots move are for the design in the new repo.
 
@@ -370,7 +371,7 @@ record:
   chosen: while the bots move one at a time, the bots that moved and the bots
   that did not run side by side on one machine, so they need two kits at the
   same time. (The architect, 2026-12-07.)
-- **One add-on for all the missing parts.** Not chosen: the owner wants
+- **One add-on for all the missing parts.** Not chosen: the owner prefers
   several where the parts differ (2026-12-07).
 - **Wait until Orca closes the gaps** (a public command to change a bot, to
   pause one, a Codex config for each bot). Not chosen: each gap has a way
@@ -573,9 +574,9 @@ record:
 - 2026-11-14, [ADR 0057](0057-orca-is-the-host.md): every Claude Code session
   that the kit starts has Claude Code's own Remote Control on unless the user
   set it off, the owner's decision for #755. It replaced ADR 0046.
-- 2026-12-07, this record: the kit is built again first, in a new repo, as
-  plugin-like add-ons to Orca's own bots, and the bots then move to them one at
-  a time; after the last move the old kit is taken down, with the owner's yes
+- 2026-12-07, this record: the kit is built again first, in a new repo, for
+  Orca's own bots, with plugin-like add-ons as the form the owner prefers, and
+  the bots then move to them one at a time; after the last move the old kit is taken down, with the owner's yes
   at that time. One press for each new bot, the trim of Claude's system prompt
   given up, repos that neither Orca nor the new kit manages, and no layer of
   the kit's for temporary sessions in the new kit for now (#900). What ADR 0057

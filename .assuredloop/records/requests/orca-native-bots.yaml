@@ -21,19 +21,23 @@ requirements:
     version: 2
     sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979
     title: The kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time
+  - id: R1
+    version: 3
+    sha256: ea94b95abd68233284479003a100866f4eecf3c1b8040b96b2acc6a6aeb640fb
+    title: The kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time
 signoff: []
 decisions: []
 tasks: []
 bindings:
   - { holder: orca-native-bots/R1, link: from, target: orca-native-bots/2026-12-07-owner-words.md, holder_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_sha256: 86834b575fa960c49fa2d241b08aa0b79af6baac014bda5e222d4f13b76a60a5 }
-  - { holder: KIT-22, link: serves, target: orca-native-bots/R1, holder_sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad, target_sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979, target_version: 2, judgement: J7 }
-  - { holder: ADR-64, link: decides, target: KIT-17, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: 3714d0013b07ef2b7fae1abc88873c889cce3538781526493de68aeb8dbc6749, judgement: J10 }
-  - { holder: ADR-64, link: decides, target: KIT-22, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad, judgement: J10 }
-  - { holder: ADR-64, link: decides, target: KIT-28, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: ed0618c52bd0472ea1f1794670ac9af072023e2b2ed08b686dada9f22dfdce6e, judgement: J10 }
-  - { holder: ADR-64, link: decides, target: KIT-36, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed, judgement: J10 }
-  - { holder: ADR-64, link: decides, target: orca-native-bots/R1, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979, target_version: 2, judgement: J10 }
-  - { holder: ADR-64, link: supersedes, target: ADR-57, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: 67fbed6b59d2b806437ace5d971e302f2b94aab01d872b34d27bedd7c7307032, judgement: J10 }
-  - { holder: ADR-64, link: source, target: orca-native-bots/R1, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979, target_version: 2, judgement: J10 }
+  - { holder: KIT-22, link: serves, target: orca-native-bots/R1, holder_sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad, target_sha256: ea94b95abd68233284479003a100866f4eecf3c1b8040b96b2acc6a6aeb640fb, target_version: 3, judgement: J12 }
+  - { holder: ADR-64, link: decides, target: KIT-17, holder_sha256: 65006a05a74279d45f2a346501828dec01ee75b93101c9d800efe09bfb7d0ff7, target_sha256: 3714d0013b07ef2b7fae1abc88873c889cce3538781526493de68aeb8dbc6749, judgement: J13 }
+  - { holder: ADR-64, link: decides, target: KIT-22, holder_sha256: 65006a05a74279d45f2a346501828dec01ee75b93101c9d800efe09bfb7d0ff7, target_sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad, judgement: J13 }
+  - { holder: ADR-64, link: decides, target: KIT-28, holder_sha256: 65006a05a74279d45f2a346501828dec01ee75b93101c9d800efe09bfb7d0ff7, target_sha256: ed0618c52bd0472ea1f1794670ac9af072023e2b2ed08b686dada9f22dfdce6e, judgement: J13 }
+  - { holder: ADR-64, link: decides, target: KIT-36, holder_sha256: 65006a05a74279d45f2a346501828dec01ee75b93101c9d800efe09bfb7d0ff7, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed, judgement: J13 }
+  - { holder: ADR-64, link: decides, target: orca-native-bots/R1, holder_sha256: 65006a05a74279d45f2a346501828dec01ee75b93101c9d800efe09bfb7d0ff7, target_sha256: ea94b95abd68233284479003a100866f4eecf3c1b8040b96b2acc6a6aeb640fb, target_version: 3, judgement: J13 }
+  - { holder: ADR-64, link: supersedes, target: ADR-57, holder_sha256: 65006a05a74279d45f2a346501828dec01ee75b93101c9d800efe09bfb7d0ff7, target_sha256: 67fbed6b59d2b806437ace5d971e302f2b94aab01d872b34d27bedd7c7307032, judgement: J13 }
+  - { holder: ADR-64, link: source, target: orca-native-bots/R1, holder_sha256: 65006a05a74279d45f2a346501828dec01ee75b93101c9d800efe09bfb7d0ff7, target_sha256: ea94b95abd68233284479003a100866f4eecf3c1b8040b96b2acc6a6aeb640fb, target_version: 3, judgement: J13 }
   - { holder: orca-native-bots/R1, link: from, target: orca-native-bots/2026-12-08-github-com-guwenqing-orca-bot-kit-issues-900-issue.md, holder_sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979, target_sha256: 0940ffbd5f08db53a4f4582f6770811957dcae58dfd60a42ca339d8ee04fee04 }
 judgements:
   - id: J1
@@ -101,3 +105,15 @@ judgements:
       - { id: ADR-58, sha256: 14648dd3930cf09ea96cf171755be4cdff2dfdb0ee65837fd5537b17a2dbe78a }
       - { id: ADR-64, sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591 }
     recorded: 2026-12-08T03:04Z
+  - { id: J12, hint: stale-base, on: KIT-22, reason: "R1 version 3 only turns the plugin-like form of the add-ons from MUST into SHOULD, the owner's preference; KIT-22's sentence does not name the form and still serves R1.", recorded: 2026-12-08T03:37Z }
+  - { id: J13, hint: holder-changed, on: ADR-64, reason: "ADR 0064 now gives the plugin-like form of the add-ons as the owner's preference, not a must, as R1 version 3 does; it still supersedes ADR-57, decides R1, and decides KIT-17, KIT-22, KIT-28 and KIT-36 for obk's bots until each bot moves.", recorded: 2026-12-08T03:37Z }
+  - id: J14
+    hint: adr-governs
+    on: KIT-22
+    reason: ADR 0064 changed only in the plugin-like form, now a preference; KIT-22's sentence keeps obk's bots as ADR 0064 says until each moves and leaves Remote Control as ADR 0058 records; both still hold.
+    message_sha256: [ fe7c90efa912958b86fc5541a328e353ffdfd8a4d773531f728cc3e8771e766d, 60c8ca7a0267262bea9fb4e19586459a7b0ea33e161f4a068fd3e87c07145b0a ]
+    keeps:
+      - { id: KIT-22, sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad }
+      - { id: ADR-58, sha256: 14648dd3930cf09ea96cf171755be4cdff2dfdb0ee65837fd5537b17a2dbe78a }
+      - { id: ADR-64, sha256: 65006a05a74279d45f2a346501828dec01ee75b93101c9d800efe09bfb7d0ff7 }
+    recorded: 2026-12-08T03:37Z
