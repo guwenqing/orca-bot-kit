@@ -7,24 +7,34 @@ sources:
     kind: owner-words
     sha256: 86834b575fa960c49fa2d241b08aa0b79af6baac014bda5e222d4f13b76a60a5
     taken: 2026-12-07T16:58Z
+  - file: 2026-12-08-github-com-guwenqing-orca-bot-kit-issues-900-issue.md
+    kind: owner-words
+    sha256: 0940ffbd5f08db53a4f4582f6770811957dcae58dfd60a42ca339d8ee04fee04
+    taken: 2026-12-08T03:00Z
+    url: https://github.com/guwenqing/orca-bot-kit/issues/900#issuecomment-7504195641
 requirements:
   - id: R1
     version: 1
     sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9
     title: The fleet moves to Orca's own bots, and the kit becomes their add-on
+  - id: R1
+    version: 2
+    sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979
+    title: The kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time
 signoff: []
 decisions: []
 tasks: []
 bindings:
   - { holder: orca-native-bots/R1, link: from, target: orca-native-bots/2026-12-07-owner-words.md, holder_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_sha256: 86834b575fa960c49fa2d241b08aa0b79af6baac014bda5e222d4f13b76a60a5 }
-  - { holder: KIT-22, link: serves, target: orca-native-bots/R1, holder_sha256: bd9e40375ec99a721cf11df8f54242dcf2c1ddc997b8e484ebcc1341fbc286d7, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1 }
-  - { holder: ADR-64, link: decides, target: KIT-17, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: 3714d0013b07ef2b7fae1abc88873c889cce3538781526493de68aeb8dbc6749, judgement: J5 }
-  - { holder: ADR-64, link: decides, target: KIT-22, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: bd9e40375ec99a721cf11df8f54242dcf2c1ddc997b8e484ebcc1341fbc286d7, judgement: J5 }
-  - { holder: ADR-64, link: decides, target: KIT-28, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: ed0618c52bd0472ea1f1794670ac9af072023e2b2ed08b686dada9f22dfdce6e, judgement: J5 }
-  - { holder: ADR-64, link: decides, target: KIT-36, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed, judgement: J5 }
-  - { holder: ADR-64, link: decides, target: orca-native-bots/R1, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1, judgement: J5 }
-  - { holder: ADR-64, link: supersedes, target: ADR-57, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: 67fbed6b59d2b806437ace5d971e302f2b94aab01d872b34d27bedd7c7307032, judgement: J5 }
-  - { holder: ADR-64, link: source, target: orca-native-bots/R1, holder_sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8, target_sha256: a46040cb07eb1c3b80511bc0b4c7df91b3c5b874e51e70a3bb936b1f285e2cd9, target_version: 1, judgement: J5 }
+  - { holder: KIT-22, link: serves, target: orca-native-bots/R1, holder_sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad, target_sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979, target_version: 2, judgement: J7 }
+  - { holder: ADR-64, link: decides, target: KIT-17, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: 3714d0013b07ef2b7fae1abc88873c889cce3538781526493de68aeb8dbc6749, judgement: J10 }
+  - { holder: ADR-64, link: decides, target: KIT-22, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad, judgement: J10 }
+  - { holder: ADR-64, link: decides, target: KIT-28, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: ed0618c52bd0472ea1f1794670ac9af072023e2b2ed08b686dada9f22dfdce6e, judgement: J10 }
+  - { holder: ADR-64, link: decides, target: KIT-36, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed, judgement: J10 }
+  - { holder: ADR-64, link: decides, target: orca-native-bots/R1, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979, target_version: 2, judgement: J10 }
+  - { holder: ADR-64, link: supersedes, target: ADR-57, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: 67fbed6b59d2b806437ace5d971e302f2b94aab01d872b34d27bedd7c7307032, judgement: J10 }
+  - { holder: ADR-64, link: source, target: orca-native-bots/R1, holder_sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591, target_sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979, target_version: 2, judgement: J10 }
+  - { holder: orca-native-bots/R1, link: from, target: orca-native-bots/2026-12-08-github-com-guwenqing-orca-bot-kit-issues-900-issue.md, holder_sha256: acc1749c58e12feb1affbc6bc0e39df76be55a6160ba3666535369390746d979, target_sha256: 0940ffbd5f08db53a4f4582f6770811957dcae58dfd60a42ca339d8ee04fee04 }
 judgements:
   - id: J1
     hint: adr-changed
@@ -68,3 +78,26 @@ judgements:
       - { id: ADR-58, sha256: 14648dd3930cf09ea96cf171755be4cdff2dfdb0ee65837fd5537b17a2dbe78a }
       - { id: ADR-64, sha256: efdd6953f2de1a96c97342118f530d4282b482b36ee2ac4f641002e5dae4d8e8 }
     recorded: 2026-12-07T17:29Z
+  - { id: J7, hint: holder-changed, on: KIT-22, reason: "KIT-22's #900 sentence now says the kit is built again in a new repo as add-ons to Orca's own bots, that the bots move one at a time, and that each bot works on obk until it moves; it still serves R1 as R1 now reads.", recorded: 2026-12-08T03:03Z }
+  - { id: J8, hint: holder-changed, on: ADR-64, reason: "ADR 0064 was rewritten from the owner's words of 2026-12-07 evening (new kit in a new repo, plugin-like add-ons, one bot at a time, take-down after the last move); it still supersedes ADR-57, decides R1, and decides KIT-17, KIT-22, KIT-28 and KIT-36 for obk's bots until each bot moves.", recorded: 2026-12-08T03:03Z }
+  - id: J9
+    hint: adr-governs
+    on: KIT-22
+    reason: KIT-22's changed sentence keeps obk's bots as ADR 0064 says until each moves, and it leaves Remote Control as ADR 0058 records; both ADRs still hold for it.
+    message_sha256: [ fe7c90efa912958b86fc5541a328e353ffdfd8a4d773531f728cc3e8771e766d, 60c8ca7a0267262bea9fb4e19586459a7b0ea33e161f4a068fd3e87c07145b0a ]
+    keeps:
+      - { id: KIT-22, sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad }
+      - { id: ADR-58, sha256: 14648dd3930cf09ea96cf171755be4cdff2dfdb0ee65837fd5537b17a2dbe78a }
+      - { id: ADR-64, sha256: 3d83b9149de2246e60c6f9f964a78504c3f40b582daf25f67c88feee1243f94d }
+    recorded: 2026-12-08T03:03Z
+  - { id: J10, hint: holder-changed, on: ADR-64, reason: "ADR 0064 as rewritten from the owner's words of 2026-12-07 evening (new kit in a new repo, plugin-like add-ons, one bot at a time, take-down after the last move); it still supersedes ADR-57, decides R1, and decides KIT-17, KIT-22, KIT-28 and KIT-36 for obk's bots until each bot moves.", recorded: 2026-12-08T03:04Z }
+  - id: J11
+    hint: adr-governs
+    on: KIT-22
+    reason: KIT-22's changed sentence keeps obk's bots as ADR 0064 says until each moves, and it leaves Remote Control as ADR 0058 records; both ADRs still hold for it at ADR 0064's current text.
+    message_sha256: [ fe7c90efa912958b86fc5541a328e353ffdfd8a4d773531f728cc3e8771e766d, 60c8ca7a0267262bea9fb4e19586459a7b0ea33e161f4a068fd3e87c07145b0a ]
+    keeps:
+      - { id: KIT-22, sha256: 463531b9268477a1687dcb4be32abbadf78b0b507e97336dabf4473c3d61d9ad }
+      - { id: ADR-58, sha256: 14648dd3930cf09ea96cf171755be4cdff2dfdb0ee65837fd5537b17a2dbe78a }
+      - { id: ADR-64, sha256: 6aa6f8b165b217759d3d07768ac721de189edb71c5c71515cd681291e2140591 }
+    recorded: 2026-12-08T03:04Z

@@ -2,11 +2,11 @@ Status: accepted
 
 <!-- ADR-64 choice supersedes:ADR-57 decides:KIT-17,KIT-22,KIT-28,KIT-36,orca-native-bots/R1 source:orca-native-bots/R1,https://github.com/guwenqing/orca-bot-kit/issues/900,https://github.com/guwenqing/orca-bot-kit/issues/224,https://github.com/guwenqing/orca-bot-kit/issues/232,https://github.com/guwenqing/orca-bot-kit/issues/261,https://github.com/guwenqing/orca-bot-kit/issues/298,https://github.com/guwenqing/orca-bot-kit/issues/329,https://github.com/guwenqing/orca-bot-kit/issues/343,https://github.com/guwenqing/orca-bot-kit/issues/555,https://github.com/guwenqing/orca-bot-kit/issues/575,https://github.com/guwenqing/orca-bot-kit/issues/755 -->
 
-# ADR 0064: Orca is the host, the fleet moves to Orca's own bots, and the kit becomes their add-on
+# ADR 0064: Orca is the host, the kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time
 
 Date: 2026-12-07.
 Status: accepted.
-Decided by: the owner on 2026-12-06 and 2026-12-07 for the move to Orca's own bots, with a complete add-on, no pilot and no lost feature or scenario, one press for each new bot, the loss of the kit's trim of Claude's system prompt, and repos that neither Orca nor the add-on manages (#900), in sign-off S1 of `requests/orca-native-bots/` (to be recorded by the architect); the owner on 2026-12-07 ("as you wish") for the architect's advice that the kit's layer for temporary sessions is not kept now (#900); the architect, for #900, for the shape of this record and the sentences marked so, where the owner may overrule. Carried over from [ADR 0057](0057-orca-is-the-host.md) for obk until the move ends and while it stays installed: the owner, in his design session of 2026-09-19, and on 2026-09-20 for the plain folder; the architect, for #232 and PR #260; the owner on 2026-09-24 for calling Orca's runtime through Orca's own client (#224), with the architect deciding how the user is told; the architect, for #329, for the kit's own reading of a tab's screen; the architect, for #298, for asking Orca's runtime who is in front of a tab where `ps` cannot read it; the owner on 2026-09-26 for Orca's own Force Reload after a removal (#343), with the architect deciding how the menu item is found; the architect, for #261, for the launch mark; the owner on 2026-10-11 for fleet mail that types no line into the receiver's tab, with one Escape for urgent mail (#555), as [ADR 0063](0063-messaging-transport.md) records; the architect, for #575; the owner on 2026-11-14 for Claude Code's Remote Control on every Claude Code session the kit starts (#755), as [ADR 0058](0058-remote-control-is-on-for-every-claude-code-session.md) records. The owner may overrule the architect's sentences. Consulted: kit-dev/architect's study "Orca native bot move, report 5" (2026-12-07), with its feature map, scenario map and messaging study, which a GPT model reviewed in four rounds; kit-dev/comms-live, for the live messaging checks. A sentence marked (proposed) is not decided yet.
+Decided by: the owner on 2026-12-06 and 2026-12-07 for the move to Orca's own bots with no lost feature or scenario, one press for each new bot, the loss of the kit's trim of Claude's system prompt, and repos that neither Orca nor the new kit manages, and on the evening of 2026-12-07 for a new kit built first, in a new repo, as plugin-like add-ons, for the move of one bot at a time, and for the take-down of the old kit after the last move (#900), in sign-off S1 of `requests/orca-native-bots/` (to be recorded by the architect); the owner on 2026-12-07 ("as you wish") for the architect's advice that the kit's layer for temporary sessions is not carried into the new kit (#900); the architect, for #900, for the shape of this record and the sentences marked so, where the owner may overrule. Carried over from [ADR 0057](0057-orca-is-the-host.md) for obk until the last bot moves: the owner, in his design session of 2026-09-19, and on 2026-09-20 for the plain folder; the architect, for #232 and PR #260; the owner on 2026-09-24 for calling Orca's runtime through Orca's own client (#224), with the architect deciding how the user is told; the architect, for #329, for the kit's own reading of a tab's screen; the architect, for #298, for asking Orca's runtime who is in front of a tab where `ps` cannot read it; the owner on 2026-09-26 for Orca's own Force Reload after a removal (#343), with the architect deciding how the menu item is found; the architect, for #261, for the launch mark; the owner on 2026-10-11 for fleet mail that types no line into the receiver's tab, with one Escape for urgent mail (#555), as [ADR 0063](0063-messaging-transport.md) records; the architect, for #575; the owner on 2026-11-14 for Claude Code's Remote Control on every Claude Code session the kit starts (#755), as [ADR 0058](0058-remote-control-is-on-for-every-claude-code-session.md) records. The owner may overrule the architect's sentences. Consulted: kit-dev/architect's study "Orca native bot move, report 5" (2026-12-07), with its feature map, scenario map and messaging study, which a GPT model reviewed in four rounds; kit-dev/comms-live, for the live messaging checks. A sentence marked (proposed) is not decided yet.
 Supersedes: [ADR 0057](0057-orca-is-the-host.md).
 
 ## Context
@@ -87,6 +87,11 @@ bot docs; Orca 1.4.295 is installed on 2026-12-07):
 - Orca 1.4.295 adds a "Bound project" for a bot. Seen in its source: the repo
   skills of a bound project are linked into the bot's chats. Shared
   instructions from the project are not seen wired for bots.
+- Orca has a plugin system of its own (seen in Orca 1.4.295's docs, the
+  "Plugins" section of its settings page and its `orca-plugin-authoring`
+  guide). A plugin can add panels, commands and worker commands that run code
+  on this computer, and a user can add a git marketplace as a source. Not seen:
+  whether a plugin can act on bots.
 
 ### The study
 
@@ -96,7 +101,7 @@ feature and each fleet scenario to a road on Orca's own bots:
 - 70 features: 21 Orca gives itself, 14 come from files that Orca or the agent
   reads, 33 need a thin tool of an add-on, 1 is a gap, and 1 is a loss the owner
   accepted (the trim of Claude's system prompt).
-- 91 scenarios of the 9 bots: 41 Orca gives itself, 45 need the add-on (4 of
+- 91 scenarios of the 9 bots: 41 Orca gives itself, 45 need an add-on (4 of
   them are the owner's one press of Create), 4 are gaps, and 1 is the accepted
   loss.
 - Four gaps stay, each with a way around it:
@@ -109,7 +114,7 @@ feature and each fleet scenario to a road on Orca's own bots:
      inside Orca saw only the global rules.
   3. A Codex or agy worker often cannot send its "done" report (the sandbox or
      an approval stops it). In a live trial one of two Codex workers and the one
-     agy worker did not report. The add-on reads the worker's output in its
+     agy worker did not report. The new kit reads the worker's output in its
      place.
   4. Orca has no public command to pause a bot, and no card to delete one. A
      "soft" pause turns off a bot's jobs and patrol and marks it paused in its
@@ -123,7 +128,7 @@ feature and each fleet scenario to a road on Orca's own bots:
   Orca adds Claude Code's preset and about 30,000 characters of its own
   instructions to every Claude bot chat.
 
-The study lists 28 live checks for the add-on's parts (report 5, section 9),
+The study lists 28 live checks for the add-ons' parts (report 5, section 9),
 and 8 for messaging (L1 to L8). Of the messaging checks, on 2026-12-07
 (kit-dev/comms-live, Orca 1.4.295, obk 0.44.1):
 
@@ -143,11 +148,12 @@ and 8 for messaging (L1 to L8). Of the messaging checks, on 2026-12-07
 
 ### The owner's words
 
-- 2026-12-06: move the fleet to Orca's own bots with a complete add-on, with no
-  pilot, and with no loss of any obk feature or scenario: "loss的部分我们补上，当然我们可以换个方式"
-  ("we fill in the parts that are lost; of course we can do it another way").
-  "press once is acceptable". "The kit trims Claude's system prompt - -that is
-  ok".
+- 2026-12-06: move the fleet to Orca's own bots with no loss of any obk feature
+  or scenario: "loss的部分我们补上，当然我们可以换个方式" ("we fill in the parts
+  that are lost; of course we can do it another way"). "我不会轻易试点，我想要的是完整的equivilant的addon都做好了，然后我搬迁过去"
+  ("I will not readily do a pilot; I want the complete, equivalent add-on built
+  first, and then I move over"; report 5, section 1). "press once is
+  acceptable". "The kit trims Claude's system prompt - -that is ok".
 - 2026-12-06, on repos: "仓库归我们的插件管 - 我们也不管" ("our add-on manages
   repos - no, we do not manage them either"); "你给每个启动的东西一个prompt，告诉他需要什么地方clone就好了"
   ("give each thing you start a prompt that tells it where to clone").
@@ -156,15 +162,43 @@ and 8 for messaging (L1 to L8). Of the messaging checks, on 2026-12-07
   that Orca cannot do.
 - 2026-12-07, on the bound project: "new version see bound project, so I think
   oiur idea holds".
+- 2026-12-07 evening, to correct a first draft of this record, which read the
+  words of 2026-12-06 as one move of the whole fleet with no pilot:
+  "你理解错了，理解的非常错误，没有说所有的fleet的东西都要全部都一次一次的搬过去。我的意思是说，你先把需要弥补的部分做好。我们整个kit就直接变成dependent on新的东西，你可以新建一个raple成总新重新整个来。如果你觉得更方便的话，然后测试通过了，没问题了，我们一个个搬。"
+  ("You understood it wrong, very wrong. I did not say that everything in the
+  fleet must all move over at once. I mean: first build the parts that must be
+  filled in. The whole kit then depends directly on the new thing. You can make
+  a new repo and do the whole thing again from the start, if you think that is
+  easier. Then, when the tests pass and nothing is wrong, we move them one at a
+  time.")
+- 2026-12-07 evening: "我觉得还是考虑考虑是不是新建一个reportory，然后在那边把需要的部分给建好，你觉得呢？然后再一个个搬，然后再把旧的东西给下架。"
+  ("I think we should consider making a new repository and building the needed
+  parts there. What do you think? Then move them one at a time, and then take
+  the old things down.") The architect answered yes to a new repo.
+- 2026-12-07 evening: "我比较希望于把那个缺的部分做成像是一个pug in的东西。"
+  ("I would rather make the missing parts into something like a plugin.") Then:
+  "我的意思就是说，如果说有不同的部分需要做成多个，我们就做成多个。" ("What I
+  mean is: if different parts need to be made into several, we make several.")
 
 ## Decision
 
 ### Where the kit goes
 
 Orca stays the host. The owner's fleet moves from obk's bots to Orca's own
-bots, and the kit becomes their add-on: the part that gives every obk feature
-and every fleet scenario that Orca's bots lack, in the same way or in another
-way (the owner, 2026-12-06, #900).
+bots. The kit is built again for them first: a new kit that depends directly on
+Orca's own bots and gives every obk feature and every fleet scenario that
+Orca's bots lack, in the same way or in another way (the owner, 2026-12-06 and
+2026-12-07, #900).
+
+The new kit is built in a new repo, from the start. While the bots move one at
+a time, the bots that moved and the bots that did not run side by side on one
+machine, so the old kit and the new kit must both work at the same time (the
+owner's suggestion, with the architect's yes, 2026-12-07).
+
+The new kit gives the missing parts as plugin-like add-ons, and as several
+add-ons where the parts differ (the owner, 2026-12-07). How the parts are cut,
+what form an add-on takes (an Orca plugin or another form), the new repo's
+name and the order in which the bots move are for the design in the new repo.
 
 On Orca's own bots, a bot is an Orca bot, and its home is the folder that Orca
 keeps for it. The kit makes no folder project for it. A bot's long-lived work
@@ -172,37 +206,44 @@ runs in its chats, its temporary work in Orca workers under it, and its
 scheduled work in its Orca automations.
 
 How the roles map to chats, bots and workers, where a worker runs, and how the
-add-on guards a scheduled run are for the add-on's design, with the study's
-live checks. That design, its parts and the PRD's text come in issues of their
-own after this record. The add-on covers each row of the study's feature
-map and scenario map that Orca does not give itself, or names the loss the
-owner accepted for it.
+new kit guards a scheduled run are for the new kit's design, with the study's
+live checks. That design, its parts and its requirements come in the new repo
+after this record. The new kit covers each row of the study's feature map and
+scenario map that Orca does not give itself, or names the loss the owner
+accepted for it.
 
 ### The move
 
-There is no pilot. The fleet moves once, when the add-on is complete and its
-live checks have passed (the owner, 2026-12-06). obk stays installed as the
-way back. Nothing in the bots repo is deleted for the move without the owner's
-yes. The steps of the move are for the design.
+The new kit is built and tested first. When its tests pass and nothing is
+wrong, the bots move to Orca's own bots one at a time (the owner, 2026-12-07:
+"我们一个个搬", "we move them one at a time"). Each bot keeps running on obk as
+it does now until it moves.
+
+After the last bot moves, the old kit is taken down (the owner, 2026-12-07:
+"把旧的东西给下架", "take the old things down"). The take-down cannot be
+undone, so it gets the owner's yes at that time. Nothing in the bots repo is
+deleted for a move without the owner's yes. The steps of each move are for the
+design.
 
 ### Repos
 
-Neither Orca nor the add-on manages the repos that the bots work on (the
+Neither Orca nor the new kit manages the repos that the bots work on (the
 owner, 2026-12-06). The start prompt of every bot chat, worker and scheduled
 job names the folder where it clones and works, outside the fleet repo. The
 rest is the bot's own work, as it is now. The kit does not use Orca's worktrees
 or multi-repo projects for this, because they need Orca to know the repos.
 Clones of online skill sources are part of the way of working, not such repos:
-the add-on keeps them beside the fleet repo, at a pinned version, as obk does.
-Whether and how a bot uses Orca's bound project is for the add-on's design;
+the new kit keeps them beside the fleet repo, at a pinned version, as obk does.
+Whether and how a bot uses Orca's bound project is for the new kit's design;
 the owner saw that it fits this decision (2026-12-07).
 
 ### The kit's layer for temporary sessions
 
 The kit's layer for temporary sessions (`obk temp make` in a folder project)
-is not kept for the move. It comes back, for that part alone, only where the
-live checks show that Orca's bots cannot do what a role needs (the owner,
-2026-12-07: "as you wish").
+is not carried into the new kit. It comes back there, for that part alone, only
+where the live checks show that Orca's bots cannot do what a role needs (the
+owner, 2026-12-07: "as you wish"). Until a bot moves, obk keeps the layer for
+it as now.
 
 ### Costs the owner accepted
 
@@ -213,7 +254,7 @@ live checks show that Orca's bots cannot do what a role needs (the owner,
   own instructions, which costs tokens and no function.
 - Orca's limits in the study stay until Orca changes: the clicks of gap 1,
   the soft pause and retire of gap 4, the Codex rules of gap 2 until a live
-  check settles it, and the Codex and agy reports of gap 3, which the add-on
+  check settles it, and the Codex and agy reports of gap 3, which the new kit
   reads around.
 
 ### What still holds of ADR 0057
@@ -225,8 +266,8 @@ own Remote Control on, unless the user set it off for that session, as
 (the owner, 2026-11-14, #755). A chat of Orca's own bots is reached from the
 phone through Orca.
 
-Until the move ends, and for as long as obk stays installed as the way back,
-obk works as before, with no change from this record:
+For each bot until it moves, obk works as before, with no change from this
+record:
 
 - A bot is an Orca project, backed by a plain folder. A session is a tab. The
   kit drives Orca through its CLI (proposed).
@@ -303,8 +344,8 @@ obk works as before, with no change from this record:
   go on carrying machinery that rests on what Orca does not publish (the
   runtime client, `inspectProcess`, the menu item), and Orca marked Codex's
   resume in a terminal as an old way and refused it (report 5, section 11).
-- **Keep the kit's layer for temporary sessions now, beside Orca's bots.**
-  Long-lived sessions would go to Orca's bots, and obk would still start
+- **Carry the kit's layer for temporary sessions into the new kit now.**
+  Long-lived sessions would go to Orca's bots, and the new kit would still start
   temporary sessions in a work folder project, with its launch line, its
   approval levels, its cap on sessions and Codex's rules for each folder. Not
   chosen now: a bot chat cannot run `obk temp make`, which accepts only a
@@ -316,17 +357,29 @@ obk works as before, with no change from this record:
   works. The layer comes back only for what the live checks show Orca cannot
   do, so no part of it is built for nothing. This was the architect's first
   advice, changed after the messaging study and its review.
-- **A pilot: move one bot first, then the rest.** Not chosen: the owner wants
-  the whole add-on built and checked before the move ("我不会轻易试点"; "I will
-  not readily do a pilot"), with obk kept installed as the way back.
+- **Move all the bots at once**, when the new kit is complete. Not chosen: the
+  owner did not ask for one move ("没有说所有的fleet的东西都要全部都一次一次的搬过去"),
+  and wants the bots moved one at a time ("我们一个个搬"). A first draft of
+  this record read "我不会轻易试点" ("I will not readily do a pilot") as one
+  move. After the owner's correction, the architect reads it as no move on
+  half-built add-ons: the add-ons are complete and tested before the first bot
+  moves.
+- **Move one bot first on a part of the add-ons, as a pilot.** Not chosen: the
+  owner wants the complete add-ons built before any bot moves ("我不会轻易试点").
+- **Build the add-ons in this repo, as a new major version of obk.** Not
+  chosen: while the bots move one at a time, the bots that moved and the bots
+  that did not run side by side on one machine, so they need two kits at the
+  same time. (The architect, 2026-12-07.)
+- **One add-on for all the missing parts.** Not chosen: the owner wants
+  several where the parts differ (2026-12-07).
 - **Wait until Orca closes the gaps** (a public command to change a bot, to
   pause one, a Codex config for each bot). Not chosen: each gap has a way
-  around it in the add-on or a press that the owner accepted, and the move
+  around it in the new kit or a press that the owner accepted, and the move
   would wait on another project's releases.
 - **Orca's own way of working on repos**: a new worktree on a repo that Orca
   knows, under the bot, cleaned up when done, or Orca 1.4.292's multi-repo
   projects. Not chosen: the owner does not want Orca to manage repos (2026-12-06).
-- **The add-on manages the repos** (clones them and cleans them up). Not
+- **The new kit manages the repos** (clones them and cleans them up). Not
   chosen: the owner's words, "我们也不管" ("we do not manage them either").
 - **The bot's rules in its `AGENTS.md` or `CLAUDE.md`.** Not possible: Orca
   writes those two files itself, and writes them again over a change.
@@ -406,18 +459,21 @@ obk works as before, with no change from this record:
 ## Consequences
 
 - Good: the owner talks to Bot Father, and Bot Father does the rest through the
-  add-on, with one press for each new bot. The faults of 2026-12-06 in obk's
+  new kit, with one press for each new bot. The faults of 2026-12-06 in obk's
   long-lived sessions leave the fleet's daily path, because Orca keeps the
   chats.
 - Good: one rules file, one set of skills and one way of working stay in git,
-  and the add-on writes them into each bot. A template is a folder in git.
-- Good: repos stay out of Orca and out of the add-on. A bot or worker knows
+  and the new kit writes them into each bot. A template is a folder in git.
+- Good: repos stay out of Orca and out of the new kit. A bot or worker knows
   from its start prompt where to clone.
+- Good: the bots move one at a time, so a fault that a move shows touches one
+  bot, and the bots that did not move keep working on obk.
 - Bad: the fleet depends on Orca's bots, a new and fast-moving part of Orca.
   Orca can change a bot's files, its chats or its rules for workers in any
-  release. The add-on's design has to find such drift after each Orca update.
-- Bad: the owner presses Create for each bot at the move, about 12 times, and
-  once for each new bot after it. Gap 1's changes need a click each time.
+  release. The new kit's design has to find such drift after each Orca update.
+- Bad: the owner presses Create for each bot as it moves, about 12 times in
+  all, and once for each new bot after that. Gap 1's changes need a click
+  each time.
 - Bad: the trim of Claude's system prompt is lost on Orca's bots, so each Claude
   bot chat costs more tokens.
 - Bad: until the live checks settle them, four things stay open: whether a
@@ -429,10 +485,10 @@ obk works as before, with no change from this record:
 - Bad: a soft pause is not Orca's pause. Mail still comes in, and Orca does not
   show the bot as paused. A soft retire leaves the bot in the sidebar until the
   owner removes it.
-- Bad: for a while there are two systems. obk keeps its tab machinery, its
-  runtime client, its Force Reload and its tests until the fleet has moved, and
-  after that while it stays installed as the way back. What ADR 0057 said of
-  them holds:
+- Bad: for the time of the move there are two kits on one machine, in two
+  repos. obk keeps its tab machinery, its runtime client, its Force Reload and
+  its tests until the last bot moves. Then it is taken down, with the owner's
+  yes. What ADR 0057 said of them holds until then:
   - obk depends on Orca's CLI, which changes often, and keeps its Orca calls in
     one small module.
   - obk reads the operating system's process table as well as Orca, and
@@ -452,14 +508,15 @@ obk works as before, with no change from this record:
     Claude Code's unnumbered trust list is kept from a typed line only because
     Orca names no agent in that tab.
 - Bad: a native bot and an obk session talk only through raw Orca commands
-  (messaging study, gaps G1 to G4), so during the move a mixed pair needs care.
+  (messaging study, gaps G1 to G4), so while the bots move one at a time, a
+  pair of a moved bot and a bot on obk needs care.
 - Revisit if: a live check shows that Orca's bots cannot do what a role needs
   (then the kit's layer for temporary sessions comes back for that part); the
-  add-on cannot close a row of the feature or scenario maps; Orca adds public
+  new kit cannot close a row of the feature or scenario maps; Orca adds public
   commands to change, pause or delete a bot, or a Codex config for each bot (then
-  the add-on's workaround goes); Orca removes or changes its bots in a way that
-  breaks the add-on; or the kit has to run where Orca does not. For obk while it
-  stays installed: Orca offers a supported way to tell whether a harness runs in
+  the new kit's workaround goes); Orca removes or changes its bots in a way that
+  breaks the new kit; or the kit has to run where Orca does not. For obk until
+  the last bot moves: Orca offers a supported way to tell whether a harness runs in
   a tab; its `setup-update` and `setup-delete` send the event themselves; its
   window drops a removed project's row on a re-read (stablyai/orca#20102,
   stablyai/orca#23224); or a harness draws its questions another way.
@@ -469,8 +526,8 @@ obk works as before, with no change from this record:
   process-group reading; low for the window call until the window has been seen
   to read again.
 - Checked by: for the move, the live checks of report 5, section 9, and L1 to
-  L8, run before the move; the add-on's own tests and drift check, from its
-  issues. For obk: `test/harness-in-tab.test.js`,
+  L8, run before the first bot moves; the new kit's own tests and drift check,
+  in the new repo. For obk: `test/harness-in-tab.test.js`,
   `test/node-harness-interrupt.test.js`, `test/front-without-ps.test.js`,
   `test/gate-bounded.test.js`, `test/question-on-screen.test.js`,
   `test/orca-window.test.js`, and the system tests that drive the real Orca,
@@ -516,9 +573,11 @@ obk works as before, with no change from this record:
 - 2026-11-14, [ADR 0057](0057-orca-is-the-host.md): every Claude Code session
   that the kit starts has Claude Code's own Remote Control on unless the user
   set it off, the owner's decision for #755. It replaced ADR 0046.
-- 2026-12-07, this record: the fleet moves to Orca's own bots, and the kit
-  becomes their add-on, with no pilot, one press for each new bot, the trim of
-  Claude's system prompt given up, repos that neither Orca nor the add-on
-  manages, and no layer of the kit's for temporary sessions for now (#900).
-  What ADR 0057 decided holds for obk until the move ends and while it stays
-  installed. The record replaces ADR 0057.
+- 2026-12-07, this record: the kit is built again first, in a new repo, as
+  plugin-like add-ons to Orca's own bots, and the bots then move to them one at
+  a time; after the last move the old kit is taken down, with the owner's yes
+  at that time. One press for each new bot, the trim of Claude's system prompt
+  given up, repos that neither Orca nor the new kit manages, and no layer of
+  the kit's for temporary sessions in the new kit for now (#900). What ADR 0057
+  decided holds for obk until the last bot moves. The record replaces ADR
+  0057.
