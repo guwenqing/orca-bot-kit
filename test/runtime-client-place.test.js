@@ -2,7 +2,7 @@
 // that is not where the kit looks is said, not hidden (#844).
 //
 // The kit loads Orca's runtime client out of the installed app and runs it with
-// the app's binary as plain Node (ADR 0057): for the window call after a
+// the app's binary as plain Node (ADR 0064): for the window call after a
 // project is made or renamed, and, where `ps` cannot run, for
 // `terminal.inspectProcess`. A real Orca has the client at
 // `<Orca.app>/Contents/Resources/app.asar.unpacked/out/cli/runtime/client.js`;
