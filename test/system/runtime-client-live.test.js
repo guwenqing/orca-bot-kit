@@ -5,7 +5,7 @@
 //
 // The kit asks Orca's runtime two things through Orca's own runtime client,
 // loaded from the installed app and run by the app's binary as plain Node
-// (ADR 0064): the window call after a project is made or renamed, and, where
+// (ADR 0065): the window call after a project is made or renamed, and, where
 // `ps` cannot run, `terminal.inspectProcess` for who is in front of a tab.
 // Until #844 the kit looked for the client at `out/cli/runtime-client.js`,
 // which Orca stopped shipping at 1.4.259; both calls failed quietly, and the
@@ -39,7 +39,7 @@
 //      "cannot tell" (`unknown`).
 //
 // What it does NOT prove. The window call (`project.update` with no changes)
-// is not checked: its output is the same whether it worked or not (ADR 0064),
+// is not checked: its output is the same whether it worked or not (ADR 0065),
 // and nothing Orca shows tells whether the window was told. It shares the
 // client and its place with the call checked here, so a client the kit cannot
 // find shows in step 2 for both. Nor does it judge whether the kit's typing

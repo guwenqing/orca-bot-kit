@@ -1,0 +1,80 @@
+schema: assuredloop/1
+request: orca-native-bots-v4
+tier: "1"
+status: concluded
+sources:
+  - file: 2026-12-08-owner-words.md
+    kind: owner-words
+    sha256: 355b93ddc8e47c8313fcd57c21389a5e9d6042aeaa1b72e197477e5108eb72fc
+    taken: 2026-12-08T19:41Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567
+    title: The kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time
+signoff:
+  - id: S1
+    file: 2026-12-08-signoff.md
+    sha256: fbf5905c271ea90f087eabf8e12d81e766ad4dbffa6627b74574b0d5e6077b08
+    signed: 2026-12-08T19:42Z
+    source: https://github.com/guwenqing/orca-bot-kit/issues/902#issuecomment-7528934638
+    words: Sign and do whatever you can
+    presented: "The architect's ask in the owner's session at about 12:37 EST on 2026-12-08: a summary of R1 version 4, which keeps version 3 and adds three things (rules from files in each bot's own folder, the same for the bot chat and its workers; no Orca project for a repo, and none for an epic while the no-project way passes the live checks; a bot that fails those checks stays on obk until one Create press is enough). The full text was in the architect's draft and is word for word in issue 902; it was not shown in the ask itself. The owner had allowed the work to start without agreeing on every part (00:38 EST)."
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 1, sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567 }
+decisions: []
+tasks: []
+bindings:
+  - { holder: orca-native-bots-v4/R1, link: from, target: orca-native-bots-v4/2026-12-08-owner-words.md, holder_sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567, target_sha256: 355b93ddc8e47c8313fcd57c21389a5e9d6042aeaa1b72e197477e5108eb72fc }
+  - { holder: KIT-22, link: serves, target: orca-native-bots-v4/R1, holder_sha256: c9ec2860c79b5d15eb3fb9d3a6111f2cfe678cbf2059dd0602e1eade699b6617, target_sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567, target_version: 1 }
+  - { holder: ADR-65, link: decides, target: KIT-17, holder_sha256: 78766188f1cb8d492d070a097932d49f780ec8f86d6f0038554f9f362588a7e2, target_sha256: 3714d0013b07ef2b7fae1abc88873c889cce3538781526493de68aeb8dbc6749, judgement: J5 }
+  - { holder: ADR-65, link: decides, target: KIT-22, holder_sha256: 78766188f1cb8d492d070a097932d49f780ec8f86d6f0038554f9f362588a7e2, target_sha256: c9ec2860c79b5d15eb3fb9d3a6111f2cfe678cbf2059dd0602e1eade699b6617, judgement: J5 }
+  - { holder: ADR-65, link: decides, target: KIT-28, holder_sha256: 78766188f1cb8d492d070a097932d49f780ec8f86d6f0038554f9f362588a7e2, target_sha256: ed0618c52bd0472ea1f1794670ac9af072023e2b2ed08b686dada9f22dfdce6e, judgement: J5 }
+  - { holder: ADR-65, link: decides, target: KIT-36, holder_sha256: 78766188f1cb8d492d070a097932d49f780ec8f86d6f0038554f9f362588a7e2, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed, judgement: J5 }
+  - { holder: ADR-65, link: decides, target: orca-native-bots-v4/R1, holder_sha256: 78766188f1cb8d492d070a097932d49f780ec8f86d6f0038554f9f362588a7e2, target_sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567, target_version: 1, judgement: J5 }
+  - { holder: ADR-65, link: supersedes, target: ADR-64, holder_sha256: 78766188f1cb8d492d070a097932d49f780ec8f86d6f0038554f9f362588a7e2, target_sha256: 209cbe3f4be841f53eb608e96966a506abef14c880afc3893262499b7702dfec, judgement: J5 }
+  - { holder: ADR-65, link: source, target: orca-native-bots-v4/R1, holder_sha256: 78766188f1cb8d492d070a097932d49f780ec8f86d6f0038554f9f362588a7e2, target_sha256: 23a3f97a56ac49599242d27f6d1c1a374aea1cdd633595a77d094f74898c6567, target_version: 1, judgement: J5 }
+judgements:
+  - id: J1
+    hint: adr-changed
+    on: ADR-58
+    reason: "Only the form after ADR-58's citation of ADR 0046 changed, from ADR 0064 to ADR 0065, the record in force at the end of the chain (AGENTS.md, #817). The decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0058-remote-control-is-on-for-every-claude-code-session.md, text_sha256: 701d790dea3e73b4d706ca8021aa3a5411a07e8d8ae18377f00849c8cc399b00, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-08T19:55Z
+  - id: J2
+    hint: adr-changed
+    on: ADR-63
+    reason: "Only the two forms after ADR-63's citations of ADR 0034 changed, from ADR 0064 to ADR 0065, the record in force at the end of the chain (AGENTS.md, #817). The decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0063-messaging-transport.md, text_sha256: 830098442f6e977b3af7ae04df23bf33fe1dac4782a0b48d471d86355dad5d9e, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-08T19:55Z
+  - id: J3
+    hint: adr-changed
+    on: ADR-64
+    reason: ADR-65 supersedes ADR-64. Only ADR-64's two status lines and its al marker changed to the superseded form, as test/decision-records.test.js asks. Its decision text is unchanged.
+    files:
+      - { file: docs/prd/adr/0064-the-fleet-moves-to-orcas-own-bots.md, text_sha256: 0b8b8d20f5363490380cbefd37b12222fa6ce990a660878883fb04e9f4455ba8, status_sha256: 9461cbd747fb61feb0c5caa5820c92264cca127ef7e1339082c658cbe4878a41 }
+    recorded: 2026-12-08T19:55Z
+  - id: J4
+    hint: adr-governs
+    on: KIT-22
+    reason: "ADR-58 still holds for KIT-22: the new #902 sentence is about Orca's own bots, and Remote Control on obk's Claude Code sessions stays as ADR 0058 records. ADR-65 still holds: the sentence says what ADR 0065 decides for Orca's own bots (one bot per epic, no project for a repo, none for an epic while the bot-folder way passes, rules in each bot's own folder), and obk's bots keep the section until each moves."
+    message_sha256: [ fe7c90efa912958b86fc5541a328e353ffdfd8a4d773531f728cc3e8771e766d, 766e2df0d508d24792dc7650caa81be046efdfbb687f8fb57691d06734d7d48b ]
+    keeps:
+      - { id: KIT-22, sha256: c9ec2860c79b5d15eb3fb9d3a6111f2cfe678cbf2059dd0602e1eade699b6617 }
+      - { id: ADR-58, sha256: e54070d20ca957126bfd76325cf6ef93a1871d055acc926c4b67d225a4aa0a4d }
+      - { id: ADR-65, sha256: 8662b1c3b124e47041074e623f1bae0bee0ac32ef2b89aff34ae3a8f779d05f9 }
+    recorded: 2026-12-08T19:55Z
+  - { id: J5, hint: holder-changed, on: ADR-65, reason: "Only ADR 0065's section on the live checks changed, from the review of PR 903: a bound project's instructionsPath and environment also reach chats, project members are not owner-only, and the Codex cause is inferred. The decision is unchanged; ADR-65 still supersedes ADR-64, comes from and decides orca-native-bots-v4/R1, and decides KIT-17, KIT-22, KIT-28 and KIT-36.", recorded: 2026-12-08T20:16Z }
+  - id: J6
+    hint: adr-governs
+    on: KIT-22
+    reason: "ADR 0065 changed only in its section on the live checks; its decision is the same. ADR-58 still holds for KIT-22: Remote Control on obk's Claude Code sessions is unchanged. ADR-65 still holds: KIT-22's #902 sentence says what ADR 0065 decides for Orca's own bots, and obk's bots keep the section until each moves."
+    message_sha256: [ fe7c90efa912958b86fc5541a328e353ffdfd8a4d773531f728cc3e8771e766d, 766e2df0d508d24792dc7650caa81be046efdfbb687f8fb57691d06734d7d48b ]
+    keeps:
+      - { id: KIT-22, sha256: c9ec2860c79b5d15eb3fb9d3a6111f2cfe678cbf2059dd0602e1eade699b6617 }
+      - { id: ADR-58, sha256: e54070d20ca957126bfd76325cf6ef93a1871d055acc926c4b67d225a4aa0a4d }
+      - { id: ADR-65, sha256: 78766188f1cb8d492d070a097932d49f780ec8f86d6f0038554f9f362588a7e2 }
+    recorded: 2026-12-08T20:16Z

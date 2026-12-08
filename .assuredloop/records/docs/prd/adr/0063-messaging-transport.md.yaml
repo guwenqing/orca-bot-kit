@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-63
     kind: choice
-    text_sha256: deabf6290992927c8fa556bf97cbed8facad196c2938e674d4d826d7bf237362
+    text_sha256: a190555a870c4a5737803ef7eeed2b3debe2769e10a7836148d558c1a0a14aaa
     display: "ADR-63 (0, ADR 0063: Native messaging Claude to Claude; the Orca mailbox for everything else)"

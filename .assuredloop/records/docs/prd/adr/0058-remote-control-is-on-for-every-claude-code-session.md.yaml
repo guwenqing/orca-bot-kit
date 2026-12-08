@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-58
     kind: choice
-    text_sha256: 14648dd3930cf09ea96cf171755be4cdff2dfdb0ee65837fd5537b17a2dbe78a
+    text_sha256: e54070d20ca957126bfd76325cf6ef93a1871d055acc926c4b67d225a4aa0a4d
     display: "ADR-58 (0, ADR 0058: Remote Control is on for every Claude Code session)"
