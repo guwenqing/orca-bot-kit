@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-64
     kind: choice
-    text_sha256: 65006a05a74279d45f2a346501828dec01ee75b93101c9d800efe09bfb7d0ff7
+    text_sha256: e6287857a91532cd2935a23eed7459daa04f6f2c7460070b50a4e406bfce15c0
     display: "ADR-64 (0, ADR 0064: Orca is the host, the kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time)"

@@ -1,5 +1,5 @@
 # orca-native-bots
-Tier: 1 · Status: open
+Tier: 1 · Status: concluded
 
 ## Owner's words and dialog
 
@@ -16,3 +16,12 @@ The kit MUST first be built again, in a new repo and from the start, to give eve
 
 A new bot MAY cost the owner one press of Orca's Create, and the kit's trim of Claude's system prompt MAY be lost. Orca MUST NOT manage the repos that bots work on, and the add-ons MUST NOT manage them either: the start prompt of every bot chat, worker and scheduled job MUST name the folder where it clones and works, outside the fleet repo. The new kit MUST NOT carry the kit's layer for temporary sessions; that layer MAY come back only for what live checks show that Orca's bots cannot do.
 Signed off: 2026-12-08 owner, origin/2026-12-08-signoff.md
+
+## Outcome
+
+Concluded 2026-12-08 with al conclude, on the working tree at 6d7ca7e.
+
+- R1 The kit is built again as add-ons to Orca's own bots, and the bots move to them one at a time, version 3, signed in S1:
+  - KIT-22 rule: in docs/prd/prd.md, serves it
+  - ADR-64: decides it (accepted)
+- Not known: whether the code, tests and documents do what the paragraphs say; whether the work has ended: the tool does not take a merged task or a reconciled spec as evidence of that.
