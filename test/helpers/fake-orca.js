@@ -1917,6 +1917,11 @@ if (command === 'orchestration send') {
   const run = runIn(to);
   if (run !== undefined) {
     if (runNamed(run) === undefined) fail('run_not_found', `no run with id ${run}`);
+  } else if (/^bot:./.test(to)) {
+    // `bot:<name>`, the address of a bot that Orca's own bot feature serves
+    // (#904): Orca takes the letter for the bot. Queued as any letter is, and
+    // the fake keeps no list of such bots. Not seen live: the kit's road as
+    // its requirement states it, not a measured Orca answer.
   } else if ((state.terminals ?? []).some((terminal) => terminal.handle === to)) {
     warnings.push({
       code: 'legacy_terminal_recipient',
