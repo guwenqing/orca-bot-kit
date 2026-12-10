@@ -12,7 +12,17 @@ requirements:
     version: 1
     sha256: aef642759aa3c4c79239c3933c965cf41d365016e32b31d4eac14c5573e371cd
     title: A bot that Orca's own bot serves gets Orca's road
-signoff: []
+signoff:
+  - id: S1
+    file: 2026-12-10-signoff.md
+    sha256: 349d5b9630e9199c8da3c5010c4cab90a22ee26fee7e48097e39e74faf60883e
+    signed: 2026-12-10T21:59Z
+    source: https://github.com/guwenqing/orca-bot-kit/issues/904#issuecomment-7601854697
+    words: yes
+    presented: a question in the kit-dev/architect session that explained the change (old-kit bots cannot reach a bot that moved to Orca's own bots; the new bot.yaml key; the options and their costs; the advice) and quoted R1 of this request in full as the text to sign
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 1, sha256: aef642759aa3c4c79239c3933c965cf41d365016e32b31d4eac14c5573e371cd }
 decisions: []
 tasks: []
 bindings:
