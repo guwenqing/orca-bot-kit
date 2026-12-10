@@ -27,3 +27,5 @@ decisions: []
 tasks: []
 bindings:
   - { holder: moved-bot-orca-road/R1, link: from, target: moved-bot-orca-road/2026-12-10-owner-words.md, holder_sha256: aef642759aa3c4c79239c3933c965cf41d365016e32b31d4eac14c5573e371cd, target_sha256: ed00dd559eb0c5a2b66df0cf6a40f0bcb0a20bb52fab63cb0c71e8a7cfb34ead }
+  - { holder: KIT-57, link: serves, target: moved-bot-orca-road/R1, holder_sha256: 73581642aedb402b10433ae7d27aab05da4729efede25515f4f6652154f93f32, target_sha256: aef642759aa3c4c79239c3933c965cf41d365016e32b31d4eac14c5573e371cd, target_version: 1 }
+  - { holder: KIT-57, link: builds-on, target: KIT-36, holder_sha256: 73581642aedb402b10433ae7d27aab05da4729efede25515f4f6652154f93f32, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed }

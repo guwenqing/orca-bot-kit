@@ -169,6 +169,10 @@ paragraphs:
     kind: rule
     text_sha256: 0b92e973ba8cba397f1534641a73f8250499c0570aa2a4ff5f4292f2fb31f311
     display: KIT-56 (6.9:2, in [PRD-16] 6.9 Messaging)
+  - id: KIT-57
+    kind: rule
+    text_sha256: 73581642aedb402b10433ae7d27aab05da4729efede25515f4f6652154f93f32
+    display: KIT-57 (6.9:3, in [PRD-16] 6.9 Messaging)
   - id: KIT-37
     kind: note
     text_sha256: 7c6efb0860c39098a95e68e808df100d29765150611c1c94fa6f7392492895d1
