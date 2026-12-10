@@ -38,6 +38,7 @@ import {
   orcaCallsOf,
   orcaFlag,
   sessionIn,
+  tabsOfBot,
 } from './helpers/cli.js';
 import { listSession } from './helpers/claude-registry.js';
 import { addSession } from './helpers/permissions.js';
@@ -480,3 +481,110 @@ for (const [label, value] of MALFORMED) {
     assert.deepEqual(await box.orca.messages(), [], 'nothing is queued');
   });
 }
+
+// ------------------------------------------------- run in a fleet tab
+//
+// Run in a session's own Orca tab with no --from, obk finds the caller from
+// the tab. That search must not read a moved bot's book: the moved bot's road
+// has no check of its tabs or mailboxes. So a moved bot's sessions.yaml that
+// cannot be read must not stop a command run in another session's tab. The
+// moved bot is called `mover` so that it sorts before `writer`: a search that
+// goes through the books in name order reaches the moved bot's book first.
+// The caller is still taken from the tab as today, and the sender checks stay.
+
+/** A sessions.yaml that is not valid YAML. */
+const BROKEN_BOOK = 'sessions: [\n';
+
+/**
+ * The environment of a command run in `bot`/`session`'s own Orca tab: Orca's
+ * two variables, as Orca sets them in every pane, and what the kit's launch
+ * line gives the harness (as test/message-send-own-sender.test.js does it).
+ */
+async function inOwnTab(box, bots, bot, session = 'daily') {
+  const { tab } = await sessionIn(bots, bot, session);
+  const terminal = (await tabsOfBot(box, bots, bot)).find((one) => one.tabId === tab);
+  assert.ok(terminal, `the premise: Orca has ${bot}/${session}'s tab ${tab}`);
+  return {
+    ...box.env,
+    ORCA_TAB_ID: terminal.tabId,
+    ORCA_TERMINAL_HANDLE: terminal.handle,
+    OBK_TAB_SHELL: String(process.pid),
+    OBK_CLI: box.cli,
+  };
+}
+
+/** A fleet of writer (Claude) and a moved `mover` (Codex), whose book cannot be read. */
+async function brokenMoverFleet(box, more = []) {
+  const bots = await fleetIn(box, [['writer', 'claude'], ['mover', 'codex'], ...more]);
+  assert.ok('mover' < 'writer', 'the premise: the moved bot sorts before the writer');
+  await moveBot(bots, 'mover');
+  await writeFile(bookOf(bots, 'mover'), BROKEN_BOOK);
+  return bots;
+}
+
+test('in a fleet tab: message to a moved bot, with no --from, takes the caller from the tab and reads no book of the moved bot', async (t) => {
+  const box = await createSandbox(t);
+  const bots = await brokenMoverFleet(box);
+  const env = await inOwnTab(box, bots, 'writer');
+
+  const result = await box.run(['message', 'to', '--bots', 'bots', '--to', 'mover', '--json'], { env });
+
+  assert.equal(result.code, 0, `message to should answer, got:\n${result.stdout}${result.stderr}`);
+  assert.equal(result.stderr, '', 'no warning');
+  const answer = JSON.parse(result.stdout);
+  assert.deepEqual(roadOf(answer), orcaBotRoad('mover'), `got: ${result.stdout}`);
+  assert.deepEqual({ bot: answer.from?.bot, session: answer.from?.session }, { bot: 'writer', session: 'daily' },
+    `the caller is the tab's own session, got: ${result.stdout}`);
+});
+
+test('in a fleet tab: message send to a moved bot, with --from the tab\'s own session, reads no book of the moved bot', async (t) => {
+  const box = await createSandbox(t);
+  const bots = await brokenMoverFleet(box);
+  const env = await inOwnTab(box, bots, 'writer');
+
+  const result = await box.run(
+    ['message', 'send', '--bots', 'bots', '--to', 'mover', '--from', 'writer/daily', '--subject', 'hello', '--text', 'hi'],
+    { env },
+  );
+
+  assert.equal(result.code, 0, `the send should have gone, got:\n${result.stdout}${result.stderr}`);
+  const message = await theMessage(box);
+  assert.equal(message.to, 'bot:mover');
+  assert.equal(message.from, await addressOfMailbox(bots, 'writer'));
+});
+
+test('in a fleet tab: message send to a moved bot, with no --from, is sent as the tab\'s own session and reads no book of the moved bot', async (t) => {
+  const box = await createSandbox(t);
+  const bots = await brokenMoverFleet(box);
+  const env = await inOwnTab(box, bots, 'writer');
+
+  const result = await box.run(
+    ['message', 'send', '--bots', 'bots', '--to', 'mover', '--subject', 'hello', '--text', 'hi'],
+    { env },
+  );
+
+  assert.equal(result.code, 0, `the send should have gone, got:\n${result.stdout}${result.stderr}`);
+  const message = await theMessage(box);
+  assert.equal(message.to, 'bot:mover');
+  assert.equal(message.from, await addressOfMailbox(bots, 'writer'));
+});
+
+test('in a fleet tab: message send to a moved bot with --from another session is still refused, naming the tab\'s own session', async (t) => {
+  // The sender check as today (test/message-send-own-sender.test.js, R1): the
+  // refusal names the tab's own session, here writer/daily, and not the YAML
+  // of the moved bot's book.
+  const box = await createSandbox(t);
+  const bots = await brokenMoverFleet(box, [['stayer', 'codex']]);
+  const env = await inOwnTab(box, bots, 'writer');
+
+  const result = await box.run(
+    ['message', 'send', '--bots', 'bots', '--to', 'mover', '--from', 'stayer/daily', '--subject', 'hello', '--text', 'hi'],
+    { env },
+  );
+
+  const said = `${result.stdout}\n${result.stderr}`;
+  assert.notEqual(result.code, 0, `a send from writer's tab naming stayer/daily should be refused, got exit 0:\n${said}`);
+  assert.ok(!/^\s+at /m.test(said), `expected a message, got a crash:\n${said}`);
+  assert.ok(said.includes('writer/daily'), `the refusal names the tab's own session writer/daily, got:\n${said}`);
+  assert.deepEqual(await box.orca.messages(), [], 'nothing is queued');
+});
