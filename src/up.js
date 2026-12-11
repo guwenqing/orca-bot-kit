@@ -20,7 +20,7 @@ import { writePermissions } from './permissions.js';
 import { memoryFolderAtStart, memoryRefusal } from './memory.js';
 import { piTrouble } from './pi.js';
 import { addressOf, claudeTextFolder, HARNESSES, harnessOf, isAddressOf, isShortPrompt, kitFolders, launchCommand, lostToOwnSettings, mailboxStep, ownCli, reachesMail, remoteControlLaunched, sessionTrouble, setsSettings, shellWord, startPrompt, workDirOf } from './launch.js';
-import { asFolderProject, closeTab, coordinatorOf, dropLeftGit, findProject, frontOfTab, harnessInTab, loadInWindow, makeMailbox, makeProject, openTab, QUESTION_ON_SCREEN, retitleTab, RUN_GONE_WHY, runMissing, screenRows, shellInTab, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, tellWindow, typeIntoTab, useMailbox } from './orca.js';
+import { asFolderProject, closeTab, coordinatorOf, dropLeftGit, findProject, frontOfTab, harnessInTab, listRuns, loadInWindow, makeMailbox, makeProject, openTab, QUESTION_ON_SCREEN, retitleTab, RUN_GONE_WHY, runMissing, screenRows, shellInTab, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, tellWindow, typeIntoTab, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
 import { buildAgents, currentSystemFile, rulesStamp } from './rules.js';
 import { mainTextFor, pruneMainFiles, pruneOriginals, shapeOf } from './main-text.js';
@@ -1000,18 +1000,37 @@ async function mailboxInTurn(home, botName, sessionName, who) {
  * given: the step's own, or what is left of a mail check's hold (#820).
  */
 export async function newMailbox(home, botName, sessionName, who, here, stale, wait = STEP_WAIT) {
-  // Made outside the book's lock, which is held for one read and one write
-  // (book.js).
-  let made;
+  const written = stale === undefined ? 'none is written down' : `the book still names ${stale}, which this Orca does not have`;
+  // A Run of this session's name that Orca already has is taken up, not made
+  // again: one left after a time-out, a failed book write or a moved tab, or
+  // one whose book entry was lost. Then the Run that a letter to `obk <who>`
+  // reached is the one read here (#908). Asked outside the book's lock, as
+  // the make is (book.js).
+  let found;
   try {
-    made = makeMailbox(who, wait);
+    found = ownRun(who, stale, wait);
   } catch (error) {
-    const written = stale === undefined ? 'none is written down' : `the book still names ${stale}, which this Orca does not have`;
-    const left = error.code === TIMED_OUT
-      ? `For ${who}, ${written}; a Run Orca made after the kit stopped waiting is left unused.`
-      : `No mailbox was made for ${who}, and ${written}.`;
-    throw new Error(`${error.message}\n${left} It gets one the next time the kit starts it.`);
+    throw new Error(`${error.message}\nNo mailbox was made for ${who}, and ${written}: the kit could not tell whether Orca already has a Run named obk ${who}. It gets one the next time the kit starts it.`);
   }
+  let made;
+  if (found !== undefined) {
+    try {
+      useMailbox(found, undefined, wait);
+    } catch (error) {
+      throw new Error(`${error.message}\nOrca has a Run named obk ${who}, ${found}, and it could not be bound to this tab. No mailbox was made for ${who}, and ${written}. The next time the kit starts it, it tries again.`);
+    }
+    made = found;
+  } else {
+    try {
+      made = makeMailbox(who, wait);
+    } catch (error) {
+      const left = error.code === TIMED_OUT
+        ? `For ${who}, ${written}; a Run Orca made after the kit stopped waiting is left unused until then, and taken up as its mailbox.`
+        : `No mailbox was made for ${who}, and ${written}.`;
+      throw new Error(`${error.message}\n${left} It gets one the next time the kit starts it.`);
+    }
+  }
+  const how = found === undefined ? 'made' : 'taken up';
 
   let kept;
   let movedTo;
@@ -1035,10 +1054,10 @@ export async function newMailbox(home, botName, sessionName, who, here, stale, w
       return undefined;
     });
   } catch (error) {
-    throw new Error(`${error.message}\nOrca made the mailbox ${made} for ${who}, bound to this tab, but it could not be written into the book, so it is left unused. The next time the kit starts ${who}, it makes another.`);
+    throw new Error(`${error.message}\nThe mailbox ${made} was ${how} for ${who}, bound to this tab, but it could not be written into the book. The next time the kit starts ${who}, it takes it up again.`);
   }
   if (movedTo !== undefined) {
-    throw new Error(`the book now names another tab for ${who}, ${movedTo}, so the mailbox ${made} made in this tab is left unused. It is bound to this tab, and nothing was written into the book: ${who}'s mailbox there is left where it is.`);
+    throw new Error(`the book now names another tab for ${who}, ${movedTo}, so the mailbox ${made} ${how} in this tab is not written down. It is bound to this tab, and nothing was written into the book: ${who}'s mailbox there is left where it is.`);
   }
   // One terminal holds one Run, so making the loser took this tab off the one
   // the book kept. It goes back.
@@ -1046,10 +1065,28 @@ export async function newMailbox(home, botName, sessionName, who, here, stale, w
     useMailbox(kept, undefined, wait);
     return { bot: botName, session: sessionName, mailbox: kept, change: 'bound' };
   }
+  if (found !== undefined) {
+    return { bot: botName, session: sessionName, mailbox: made, change: 'adopted', ...(stale === undefined ? {} : { replaced: stale }) };
+  }
   return stale === undefined
     ? { bot: botName, session: sessionName, mailbox: made, change: 'made' }
     : { bot: botName, session: sessionName, mailbox: made, change: 'replaced', replaced: stale };
 }
+
+/**
+ * The newest Run Orca lists whose objective is exactly `obk <who>`, other
+ * than `stale` and other than a legacy Run, which Orca does not bind; or
+ * undefined when there is none (#908). Orca lists Runs newest first.
+ */
+function ownRun(who, stale, wait) {
+  const name = `obk ${who}`;
+  const run = listRuns(wait).find((one) => one?.objective === name && typeof one.id === 'string' && one.id !== stale && !one.legacy);
+  return run?.id;
+}
+
+/** What the kit says when it took up `id`, a Run of the session's name that Orca had, in place of `old` or of none (#908). */
+export const adoptedLine = (who, id, old) =>
+  `${who} has its mailbox ${id}, a Run named obk ${who} that Orca already had, now bound to this tab and written into the book.${old === undefined ? '' : ` It takes the place of ${old}, which is gone from this Orca: ${RUN_GONE_WHY}. Any letters that waited in ${old} are gone.`}`;
 
 /**
  * What the kit says when it replaced `old`, a Run this Orca does not have,
