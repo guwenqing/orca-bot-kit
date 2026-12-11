@@ -1959,6 +1959,8 @@ export const ALLOWED_ORCA_COMMANDS = [
   'orchestration run-use',
   // Read-only: Orca's record of one Run, its coordinator among it (1.4.209).
   'orchestration run-show',
+  // Read-only: every Run, newest first, where a session's step finds a Run of its own it left behind (#908).
+  'orchestration run-list',
   'orchestration send',
   'orchestration check',
   // Read-only: a Run's newest mail with its read and delivered marks, which health reads (#630).

@@ -83,11 +83,17 @@ async function refuseNextMailbox(box) {
   await box.orca.set({ fail: { 'orchestration run-create': { code: 'runtime_error', message: REFUSAL, after: made, times: 1 } } });
 }
 
-/** Take a session's mailbox out of its book, as a hand edit or an older kit leaves it. */
-async function forgetMailbox(bots, bot, session) {
+/**
+ * Take a session's mailbox out of its book, as a hand edit or an older kit leaves it, and
+ * its Run out of Orca: a Run of the session's that Orca still had, its step
+ * would take up again rather than make one (#908).
+ */
+async function forgetMailbox(box, bots, bot, session) {
   const book = await bookIn(bots, bot);
+  const forgotten = book.sessions[session].mailbox;
   delete book.sessions[session].mailbox;
   await writeFile(bookOf(bots, bot), stringify(book));
+  await box.orca.set({ runs: (await box.orca.runs()).filter((run) => run.id !== forgotten) });
 }
 
 /** The command that gives a session that is up a new launch, and with it a mailbox. */
@@ -177,7 +183,7 @@ const LAUNCHES = [
     await ok(box, ['up', '--bots', 'bots', '--bot', 'coder']);
     const hooked = await recordSession(box, { bots, bot: 'coder', tab: (await sessionIn(bots, 'coder', 'daily')).tab, session: 'sess-1' });
     assert.equal(hooked.code, 0, hooked.stderr);
-    await forgetMailbox(bots, 'coder', 'daily');
+    await forgetMailbox(box, bots, 'coder', 'daily');
     await refuseNextMailbox(box);
     return { args: ['restart', '--bots', 'bots', '--bot', 'coder', '--json'], bot: 'coder' };
   }],
@@ -187,7 +193,7 @@ const LAUNCHES = [
     const hooked = await recordSession(box, { bots, bot: 'coder', tab: (await sessionIn(bots, 'coder', 'daily')).tab, session: 'sess-1' });
     assert.equal(hooked.code, 0, hooked.stderr);
     await ok(box, ['pause', '--bots', 'bots', '--bot', 'coder']);
-    await forgetMailbox(bots, 'coder', 'daily');
+    await forgetMailbox(box, bots, 'coder', 'daily');
     await refuseNextMailbox(box);
     return { args: ['unpause', '--bots', 'bots', '--bot', 'coder', '--json'], bot: 'coder' };
   }],
@@ -235,7 +241,7 @@ test('#317 review: up marks a running session whose book has lost its mailbox, i
   const box = await createSandbox(t);
   const bots = await fleet(box);
   await ok(box, ['up', '--bots', 'bots', '--bot', 'coder']);
-  await forgetMailbox(bots, 'coder', 'daily');
+  await forgetMailbox(box, bots, 'coder', 'daily');
 
   const json = await reported(box, ['up', '--bots', 'bots', '--bot', 'coder', '--json']);
   const plain = await reported(box, ['up', '--bots', 'bots', '--bot', 'coder']);

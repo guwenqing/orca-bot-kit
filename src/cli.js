@@ -35,7 +35,7 @@ import { addSkill, buildSkills, linkSkills, removeSkill } from './skills.js';
 import { addSource, fetchSources } from './sources.js';
 import { answerSession, answerTemp, listRoles, makeTemp, optionsLine, retireTemp, trustHooks, trustSessionHooks } from './temp.js';
 import { readUsage } from './usage.js';
-import { BOT_FATHER, bringUp, ownMailbox, replacedLine } from './up.js';
+import { adoptedLine, BOT_FATHER, bringUp, ownMailbox, replacedLine } from './up.js';
 
 /** Names in one list, as a sentence says them: "a, b and c". */
 function listed(names) {
@@ -1257,7 +1257,7 @@ const commands = {
       lines: [
         ...messages,
         // A mailbox Orca did not have, replaced in this tab (#820).
-        ...(answer.replaced === undefined ? [] : [replacedLine(where, answer.replaced, answer.mailbox)]),
+        ...(answer.replaced === undefined ? [] : [answer.adopted === true ? adoptedLine(where, answer.mailbox, answer.replaced) : replacedLine(where, answer.replaced, answer.mailbox)]),
         answer.messages.length === 0
           ? `Nothing is waiting for ${where}.`
           // Said plainly, because a peek leaves the same mail there to be found
@@ -1293,6 +1293,7 @@ const commands = {
       made: `${who} has its mailbox ${answer.mailbox}, made in this tab.`,
       bound: `${who}'s mailbox ${answer.mailbox} is bound to this tab.`,
       replaced: replacedLine(who, answer.replaced, answer.mailbox),
+      adopted: adoptedLine(who, answer.mailbox, answer.replaced),
       none: `${who} gets no mailbox: it is a Codex session with its sandbox switch off, which could not read one.`,
     };
     return { answer, lines: [said[answer.change]] };

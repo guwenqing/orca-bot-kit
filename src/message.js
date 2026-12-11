@@ -402,6 +402,7 @@ async function mailOf(bots, who, peek, until) {
       trouble: `${who.bot}/${who.session}'s mail can be read only in its own tab: Orca lets a tab bind and read its own mailbox and no other. Nothing was read, and its mail is still waiting.`,
     };
   }
+  let adopted = {};
   if (live !== undefined) {
     try {
       useMailbox(who.mailbox, live, timeLeft(until));
@@ -415,10 +416,14 @@ async function mailOf(bots, who, peek, until) {
       if (peek || caller !== live || process.env[TAB_ENV] !== who.tab) {
         return gone(bots, who, 'A check in its own tab, or its next start, makes it a new one.');
       }
-      const answer = await newMailbox(who.home, who.bot, who.session, `${who.bot}/${who.session}`, who.tab, who.mailbox, timeLeft(until));
+      // The Run list's pages, the bind and the make share the check's one hold.
+      const answer = await newMailbox(who.home, who.bot, who.session, `${who.bot}/${who.session}`, who.tab, who.mailbox, () => timeLeft(until));
       if (answer.change === 'replaced') {
         return { bots, bot: who.bot, session: who.session, mailbox: answer.mailbox, replaced: who.mailbox, read: true, messages: [] };
       }
+      // A Run of its name that Orca had, now bound here, may hold letters,
+      // so it is read now (#908).
+      if (answer.change === 'adopted') adopted = { replaced: who.mailbox, adopted: true };
       // Another writer replaced it first, and its Run is now bound here.
       who = { ...who, mailbox: answer.mailbox };
     }
@@ -453,7 +458,7 @@ async function mailOf(bots, who, peek, until) {
   // peek is asked again, under the same request id, when Orca does not answer
   // it in time (#735).
   const messages = [];
-  const read = { bots, bot: who.bot, session: who.session, mailbox: who.mailbox, read: !peek, messages };
+  const read = { bots, bot: who.bot, session: who.session, mailbox: who.mailbox, read: !peek, messages, ...adopted };
   let found;
   try {
     found = peek ? readMailbox(who.mailbox, { peek, handle }, timeLeft(until)) : take(who.mailbox, handle, until, timeLeft(until));
