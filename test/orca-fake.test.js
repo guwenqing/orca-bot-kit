@@ -2037,3 +2037,33 @@ test('#676 review: slowAfter makes the commands it names answer late once anothe
   assert.ok(late.ms >= 1200, `after it, the listing answers 1.2 s late, took ${late.ms} ms`);
   assert.ok(other.ms < 1000, `a command it does not name answers at once, took ${other.ms} ms`);
 });
+
+test('#906 the fake lists a bot\'s chats as given, hides the closed ones unless asked, and keeps the --chat a send names', async (t) => {
+  const box = await createSandbox(t);
+  const rows = [
+    { id: 'chat-a', title: 'daily' },
+    { id: 'chat-b', title: 'night', closed: true },
+    { id: 'chat-c', title: 'night', closed: false },
+  ];
+  await box.orca.set({ botChats: { mover: rows } });
+  const chats = (args) => {
+    const said = answer(ask(box, ['bot', 'chats', ...args, '--json']));
+    assert.equal(said.ok, true, JSON.stringify(said));
+    return said.result.chats.map((row) => row.id);
+  };
+
+  assert.deepEqual(chats(['--bot', 'mover']), ['chat-a', 'chat-c'], 'a closed chat is hidden, as Orca hides it');
+  assert.deepEqual(chats(['--bot', 'mover', '--all']), ['chat-a', 'chat-b', 'chat-c'], '--all lists the closed one too');
+  assert.deepEqual(chats(['--bot', 'other']), [], 'a bot with no rows given has none');
+  await box.orca.set({ closedChatsListed: true });
+  assert.deepEqual(chats(['--bot', 'mover']), ['chat-a', 'chat-b', 'chat-c'], 'an Orca that lists closed rows lists them');
+
+  await box.orca.set({ fail: { 'bot chats': { code: 'bot_not_found', message: 'no such bot' } } });
+  const refused = answer(ask(box, ['bot', 'chats', '--bot', 'mover', '--json']));
+  assert.deepEqual({ ok: refused.ok, code: refused.error?.code }, { ok: false, code: 'bot_not_found' });
+
+  const sent = answer(ask(box, ['orchestration', 'send', '--to', 'bot:mover', '--chat', 'chat-c', '--subject', 's', '--body', 'b', '--json']));
+  const home = answer(ask(box, ['orchestration', 'send', '--to', 'bot:mover', '--subject', 's', '--body', 'b', '--json']));
+  assert.equal(sent.ok && home.ok, true);
+  assert.deepEqual((await box.orca.messages()).map((message) => [message.to, message.chat]), [['bot:mover', 'chat-c'], ['bot:mover', undefined]]);
+});

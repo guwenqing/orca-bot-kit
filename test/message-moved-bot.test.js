@@ -13,6 +13,12 @@
 //                  sessions, and no start command. Exit 0. It holds when the
 //                  book has no entry for the session named, or no `sessions:`
 //                  at all, and when bot.yaml has no `sessions:` list.
+//                  #906 (R1 of moved-bot-session-chat) narrows the road to a
+//                  session named: the open Orca chat of its name, or the Home
+//                  Chat for the first long-lived session, or a refusal. So the
+//                  tests here that name a session other than the first give
+//                  the fake Orca an open chat of that name; the rules of R1
+//                  are in test/message-moved-session-chat.test.js.
 //   message send   the letter goes to `bot:<bot>` through Orca, from the
 //                  sender's own mailbox, and no tab or mailbox of the receiver
 //                  is checked. The rest of the send is as for any Orca send.
@@ -185,9 +191,12 @@ test('message to: the address is the bot\'s, whichever of its sessions is named,
   // Today a bot with two sessions, named alone, is refused with the choices
   // listed. Orca's bot feature takes the letter for the bot, so for a moved
   // bot there is nothing to choose, and no session's mailbox is the address.
+  // Since #906 a session that is not the first goes to the open Orca chat of
+  // its name, so `night` has one here; the address stays the bot's.
   const box = await createSandbox(t);
   const bots = await fleetIn(box, [['writer', 'claude'], ['mover', 'codex', [], ['daily', 'night']]]);
   await moveBot(bots, 'mover');
+  await box.orca.set({ botChats: { mover: [{ id: 'chat-night', title: 'night' }] } });
 
   const alone = await askTo(box, ['--to', 'mover', '--from', 'writer/daily']);
   const day = await askTo(box, ['--to', 'mover/daily', '--from', 'writer/daily']);
@@ -196,21 +205,25 @@ test('message to: the address is the bot\'s, whichever of its sessions is named,
   for (const answer of [alone, day, night]) {
     assert.deepEqual(roadOf(answer), orcaBotRoad('mover'), `got: ${JSON.stringify(answer)}`);
   }
+  assert.equal(night.chat, 'chat-night', `night's own chat, got: ${JSON.stringify(night)}`);
 });
 
 test('message to: a moved bot that was never brought up gets the Orca bot road, with no start command', async (t) => {
   // Today a session with no mailbox is refused, with `obk up` named as the way
   // out. A moved bot's road does not go through its obk mailbox at all.
+  // Since #906 `night`, not the first session, needs an open Orca chat of its name.
   const box = await createSandbox(t);
   const bots = await fleetIn(box, [['writer', 'claude'], ['mover', 'claude']]);
   assert.equal((await box.run(['session', 'add', '--bots', 'bots', '--bot', 'mover', '--name', 'night'])).code, 0);
   await moveBot(bots, 'mover');
+  await box.orca.set({ botChats: { mover: [{ id: 'chat-night', title: 'night' }] } });
   assert.equal(await sessionIn(bots, 'mover', 'night'), undefined, 'the premise: the book has no entry for mover/night');
 
   const answer = await askTo(box, ['--to', 'mover/night', '--from', 'writer/daily']);
   const plain = await box.run(['message', 'to', '--bots', 'bots', '--to', 'mover/night', '--from', 'writer/daily']);
 
   assert.deepEqual(roadOf(answer), orcaBotRoad('mover'), `got: ${JSON.stringify(answer)}`);
+  assert.equal(answer.chat, 'chat-night', `night's own chat, got: ${JSON.stringify(answer)}`);
   assert.equal(plain.code, 0, plain.stdout + plain.stderr);
   assert.ok(plain.stdout.includes('bot:mover'), `the plain answer names the address, got: ${plain.stdout}`);
   assert.ok(!(plain.stdout + plain.stderr).includes('obk up') && !(plain.stdout + plain.stderr).includes(' up --bots'),
@@ -388,12 +401,15 @@ test('message send: a moved bot whose session was never brought up is sent to: n
   const bots = await fleetIn(box, [['writer', 'claude'], ['mover', 'codex']]);
   assert.equal((await box.run(['session', 'add', '--bots', 'bots', '--bot', 'mover', '--name', 'night'])).code, 0);
   await moveBot(bots, 'mover');
+  // Since #906 `night`, not the first session, needs an open Orca chat of its name.
+  await box.orca.set({ botChats: { mover: [{ id: 'chat-night', title: 'night' }] } });
 
   const result = await send(box, ['--to', 'mover/night', '--from', 'writer/daily', '--subject', 'hello', '--text', 'hi']);
 
   assert.equal(result.code, 0, result.stdout + result.stderr);
   const message = await theMessage(box);
   assert.equal(message.to, 'bot:mover');
+  assert.equal(message.chat, 'chat-night');
   assert.equal(message.from, await addressOfMailbox(bots, 'writer'));
 });
 
