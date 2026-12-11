@@ -416,7 +416,8 @@ async function mailOf(bots, who, peek, until) {
       if (peek || caller !== live || process.env[TAB_ENV] !== who.tab) {
         return gone(bots, who, 'A check in its own tab, or its next start, makes it a new one.');
       }
-      const answer = await newMailbox(who.home, who.bot, who.session, `${who.bot}/${who.session}`, who.tab, who.mailbox, timeLeft(until));
+      // The Run list's pages, the bind and the make share the check's one hold.
+      const answer = await newMailbox(who.home, who.bot, who.session, `${who.bot}/${who.session}`, who.tab, who.mailbox, () => timeLeft(until));
       if (answer.change === 'replaced') {
         return { bots, bot: who.bot, session: who.session, mailbox: answer.mailbox, replaced: who.mailbox, read: true, messages: [] };
       }

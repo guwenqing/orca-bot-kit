@@ -997,9 +997,13 @@ async function mailboxInTurn(home, botName, sessionName, who) {
  * Make a mailbox in this tab and write it into the book, for a session whose
  * book names none, or names `stale`, a Run this Orca does not have. The
  * caller holds the session's mailbox turn. `wait` is what each Orca call is
- * given: the step's own, or what is left of a mail check's hold (#820).
+ * given: the step's own, or what is left of a mail check's hold (#820). As a
+ * function it is asked again before each call, so every page of the Run list,
+ * the bind and the make share one hold; it throws when the hold is spent, and
+ * the call is not made (review of PR #909).
  */
 export async function newMailbox(home, botName, sessionName, who, here, stale, wait = STEP_WAIT) {
+  const left = typeof wait === 'function' ? wait : () => wait;
   const written = stale === undefined ? 'none is written down' : `the book still names ${stale}, which this Orca does not have`;
   // A Run of this session's name that Orca already has is taken up, not made
   // again: one left after a time-out, a failed book write or a moved tab, or
@@ -1008,21 +1012,21 @@ export async function newMailbox(home, botName, sessionName, who, here, stale, w
   // the make is (book.js).
   let found;
   try {
-    found = ownRun(who, stale, wait);
+    found = ownRun(who, stale, left);
   } catch (error) {
     throw new Error(`${error.message}\nNo mailbox was made for ${who}, and ${written}: the kit could not tell whether Orca already has a Run named obk ${who}. It gets one the next time the kit starts it.`);
   }
   let made;
   if (found !== undefined) {
     try {
-      useMailbox(found, undefined, wait);
+      useMailbox(found, undefined, left());
     } catch (error) {
       throw new Error(`${error.message}\nOrca has a Run named obk ${who}, ${found}, and it could not be bound to this tab. No mailbox was made for ${who}, and ${written}. The next time the kit starts it, it tries again.`);
     }
     made = found;
   } else {
     try {
-      made = makeMailbox(who, wait);
+      made = makeMailbox(who, left());
     } catch (error) {
       const left = error.code === TIMED_OUT
         ? `For ${who}, ${written}; a Run Orca made after the kit stopped waiting is left unused until then, and taken up as its mailbox.`
@@ -1062,7 +1066,7 @@ export async function newMailbox(home, botName, sessionName, who, here, stale, w
   // One terminal holds one Run, so making the loser took this tab off the one
   // the book kept. It goes back.
   if (kept !== made) {
-    useMailbox(kept, undefined, wait);
+    useMailbox(kept, undefined, left());
     return { bot: botName, session: sessionName, mailbox: kept, change: 'bound' };
   }
   if (found !== undefined) {

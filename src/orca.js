@@ -1349,13 +1349,14 @@ export const makeMailbox = (objective, options) =>
  * Every Run Orca lists, newest first: each page of `run-list`, a hundred at a
  * time, the most Orca gives, while it names a next page (tech notes, section
  * 1, "Listing Runs"). Throws when a page cannot be read, so a caller never
- * takes part of the list for the whole (#908).
+ * takes part of the list for the whole (#908). `options` is asked again for
+ * each page when it is a function, so the pages can share one hold.
  */
 export function listRuns(options) {
   const runs = [];
   let cursor;
   for (;;) {
-    const page = orchestration(['orchestration', 'run-list', '--limit', '100', ...(cursor === undefined ? [] : ['--cursor', cursor])], options);
+    const page = orchestration(['orchestration', 'run-list', '--limit', '100', ...(cursor === undefined ? [] : ['--cursor', cursor])], typeof options === 'function' ? options() : options);
     if (!Array.isArray(page?.runs)) throw new Error('Orca\'s answer to orchestration run-list has no list of Runs.');
     runs.push(...page.runs);
     if (typeof page.nextCursor !== 'string' || page.nextCursor === '') return runs;
