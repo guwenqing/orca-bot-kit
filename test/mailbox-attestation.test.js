@@ -440,8 +440,12 @@ test('#317: a session with no mailbox in its book gets one the next time the kit
   await addBot(box, null, 'coder', 'codex');
   await obkIn(box, null, ['up', '--bots', 'bots', '--bot', 'coder']);
   const book = await bookIn(bots, 'coder');
+  const forgotten = book.sessions.daily.mailbox;
   delete book.sessions.daily.mailbox;
   await writeFile(bookOf(bots, 'coder'), stringify(book));
+  // A book written before mailboxes: Orca has no Run of the session's either,
+  // or the step would take that one up rather than make one (#908).
+  await box.orca.set({ runs: (await box.orca.runs()).filter((run) => run.id !== forgotten) });
   await closeTab(box, await tabOf(box, bots, 'coder'));
   const runs = (await box.orca.runs()).length;
 

@@ -48,11 +48,17 @@ async function coderTab(box, bots) {
   return terminal;
 }
 
-/** Take a session's mailbox out of its book, as a session made on a broken Orca is left. */
-async function forgetMailbox(bots, bot, session) {
+/**
+ * Take a session's mailbox out of its book, as a session made on a broken Orca is left, and
+ * its Run out of Orca: a Run of the session's that Orca still had, its step
+ * would take up again rather than make one (#908).
+ */
+async function forgetMailbox(box, bots, bot, session) {
   const book = await bookIn(bots, bot);
+  const forgotten = book.sessions[session].mailbox;
   delete book.sessions[session].mailbox;
   await writeFile(bookOf(bots, bot), stringify(book));
+  await box.orca.set({ runs: (await box.orca.runs()).filter((run) => run.id !== forgotten) });
 }
 
 /** coder's mailbox step, run in coder's own tab, as its launch line runs it. */
@@ -93,7 +99,7 @@ test('#729 10: a command that writes and that Orca does not answer in time is as
       const box = await createSandbox(t);
       const bots = await fleetIn(box);
       const coder = await coderTab(box, bots);
-      await forgetMailbox(bots, 'coder', 'daily');
+      await forgetMailbox(box, bots, 'coder', 'daily');
       await modelOrca(box, version);
       await box.orca.set({ hang: { command: 'orchestration run-create', ms: HANG_MS, applied: true } });
       const from = (await box.orca.calls()).length;

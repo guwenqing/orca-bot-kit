@@ -77,11 +77,17 @@ async function mailboxOf(box, bots, bot, session = 'daily') {
   return run;
 }
 
-/** Take a session's mailbox out of its book, as a session made on a broken Orca is left. */
-async function forgetMailbox(bots, bot, session) {
+/**
+ * Take a session's mailbox out of its book, as a session made on a broken Orca is left, and
+ * its Run out of Orca: a Run of the session's that Orca still had, its step
+ * would take up again rather than make one (#908).
+ */
+async function forgetMailbox(box, bots, bot, session) {
   const book = await bookIn(bots, bot);
+  const forgotten = book.sessions[session].mailbox;
   delete book.sessions[session].mailbox;
   await writeFile(bookOf(bots, bot), stringify(book));
+  await box.orca.set({ runs: (await box.orca.runs()).filter((run) => run.id !== forgotten) });
 }
 
 /** The calls made since the first `from` of them. */
@@ -122,7 +128,7 @@ for (const version of ORCA_MODELS) {
     await ok(box, ['up', '--bots', 'bots', '--bot', 'coder']);
     const coder = await tabOf(box, bots, 'coder');
     const before = new Set((await box.orca.runs()).map((run) => run.id));
-    await forgetMailbox(bots, 'coder', 'daily');
+    await forgetMailbox(box, bots, 'coder', 'daily');
     const from = (await box.orca.calls()).length;
     await modelOrca(box, version);
 
