@@ -29,7 +29,7 @@ bindings:
   - { holder: permission-rule-who-adds/R1, link: from, target: permission-rule-who-adds/2026-12-11-owner-words.md, holder_sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d, target_sha256: 7053b275245cf4e43c759dd3a7b00a2cd88b55f0f44ce653854d364676308c8c }
   - { holder: ADR-66, link: decides, target: KIT-26, holder_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876, target_sha256: e4d6e7aac25109f98c013a8f3a638e0eda5c87122b7cca633e0b080b5164635f, judgement: J6 }
   - { holder: ADR-66, link: decides, target: permission-rule-who-adds/R1, holder_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876, target_sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d, target_version: 1 }
-  - { holder: ADR-66, link: supersedes, target: ADR-38, holder_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876, target_sha256: d963946bcf083a2940b3722bd0db65a79a0517fe39219dc7b4ef42192512b1fc }
+  - { holder: ADR-66, link: supersedes, target: ADR-38, holder_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876, target_sha256: c2afb68bac336deaaa16b34bfa09450ecdc55d4549c70cafc077b80ccfbcf837, judgement: J8 }
   - { holder: ADR-66, link: source, target: permission-rule-who-adds/R1, holder_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876, target_sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d, target_version: 1 }
   - { holder: KIT-26, link: serves, target: permission-rule-who-adds/R1, holder_sha256: e4d6e7aac25109f98c013a8f3a638e0eda5c87122b7cca633e0b080b5164635f, target_sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d, target_version: 1 }
 judgements:
@@ -69,3 +69,11 @@ judgements:
       - { file: docs/prd/adr/0051-permission-changes-and-risky-operations-have-commands-of-their-own.md, text_sha256: e9aeccc7aadc3078bf9cafa9b0eaec143e1a36452786eac452398b34812d0fb9, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
     recorded: 2026-12-11T18:18Z
   - { id: J6, hint: stale-base, on: ADR-66, reason: "KIT-26 changed in this same change, to state R1 of permission-rule-who-adds, which ADR 0066 decides; the two say the same.", recorded: 2026-12-11T18:18Z }
+  - id: J7
+    hint: adr-changed
+    on: ADR-38
+    reason: ADR 0038 is superseded by ADR 0066. Only its two status lines and its marker changed (decides and source dropped), and the citation notes an accepted record keeps were removed, as the repo's rule for a superseded record says. Its decision text is unchanged.
+    files:
+      - { file: docs/prd/adr/0038-a-charters-grants-become-exact-permission-rules.md, text_sha256: a4259f0412b7bb2c648bb11b18a6bb488364321e7405d075bc31ad0136c4cee6, status_sha256: 44ef1da0ac36b7ab90a8a26c94302616472527de1e952252f19efbc37fc98c5c }
+    recorded: 2026-12-11T18:50Z
+  - { id: J8, hint: stale-base, on: ADR-66, reason: "ADR 0038 changed in this same change only to become superseded by ADR 0066: status lines, marker and citation notes. Its decision text is unchanged.", recorded: 2026-12-11T18:50Z }

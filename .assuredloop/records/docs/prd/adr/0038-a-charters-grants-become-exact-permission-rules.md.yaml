@@ -4,5 +4,5 @@ status: superseded
 paragraphs:
   - id: ADR-38
     kind: choice
-    text_sha256: d963946bcf083a2940b3722bd0db65a79a0517fe39219dc7b4ef42192512b1fc
+    text_sha256: c2afb68bac336deaaa16b34bfa09450ecdc55d4549c70cafc077b80ccfbcf837
     display: "ADR-38 (0, ADR 0038: A charter's grants become exact permission rules, and broad rules stay the user's)"

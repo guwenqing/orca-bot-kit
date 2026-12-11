@@ -110,7 +110,7 @@ const ANY = 'it lets the bot run any command';
  * Why a rule is broad, as the end of a sentence, or undefined for a narrow one
  * (#353). A charter's grants are written as narrow, exact rules only; one that
  * lets the bot run any command, a program with any arguments, or any file on
- * the disk or in the home is the user's to add by hand (ADR 0038).
+ * the disk or in the home is the user's to add by hand (ADR 0066).
  */
 export function broadness(rule) {
   if (typeof rule !== 'string') return undefined;
