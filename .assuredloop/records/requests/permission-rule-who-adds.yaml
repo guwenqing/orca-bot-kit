@@ -1,0 +1,19 @@
+schema: assuredloop/1
+request: permission-rule-who-adds
+tier: "1"
+status: open
+sources:
+  - file: 2026-12-11-owner-words.md
+    kind: owner-words
+    sha256: 7053b275245cf4e43c759dd3a7b00a2cd88b55f0f44ce653854d364676308c8c
+    taken: 2026-12-11T05:37Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d
+    title: Bot Father adds a rule for the kit's own commands, and decides the rest
+signoff: []
+decisions: []
+tasks: []
+bindings:
+  - { holder: permission-rule-who-adds/R1, link: from, target: permission-rule-who-adds/2026-12-11-owner-words.md, holder_sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d, target_sha256: 7053b275245cf4e43c759dd3a7b00a2cd88b55f0f44ce653854d364676308c8c }
