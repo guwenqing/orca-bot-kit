@@ -12,7 +12,17 @@ requirements:
     version: 1
     sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d
     title: Bot Father adds a rule for the kit's own commands, and decides the rest
-signoff: []
+signoff:
+  - id: S1
+    file: 2026-12-11-signoff.md
+    sha256: 53485cd094aa6e3c1686c96e34a85bd335f9183ac9ce1e404b82d4bb35dcd815
+    signed: 2026-12-11T18:07Z
+    source: https://github.com/guwenqing/orca-bot-kit/issues/907#issuecomment-7630038927
+    words: 都同意按照你的意思来
+    presented: "A progress report in Chinese, then one question that explained in full why the old kit's design document must match the owner's permission decision of 2026-12-10, the cost of not signing, the advice to sign, and this R1 quoted word for word; the same question also asked for the #906 R1 sign-off and the #113 job settings"
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 1, sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d }
 decisions: []
 tasks: []
 bindings:
