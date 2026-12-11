@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-51
     kind: choice
-    text_sha256: 2f138537a004cd316114f2cf2acf664d9997dd810cae94058e9ac0c6f220df68
+    text_sha256: e1966b4aaf4f6570ea4fea2d860cb507df8c58b1d83136e0e816e897c0fcaa6c
     display: "ADR-51 (0, ADR 0051: Permission changes and risky operations have commands of their own)"

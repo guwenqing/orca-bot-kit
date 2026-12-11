@@ -1,11 +1,11 @@
-Status: accepted
+Status: superseded by ADR-66
 
 <!-- ADR-38 choice supersedes:ADR-27 decides:KIT-26 source:https://github.com/guwenqing/orca-bot-kit/issues/344,https://github.com/guwenqing/orca-bot-kit/issues/353,https://github.com/guwenqing/orca-bot-kit/issues/527 -->
 
 # ADR 0038: A charter's grants become exact permission rules, and broad rules stay the user's
 
 Date: 2026-10-10.
-Status: accepted.
+Status: superseded by [ADR 0066](0066-a-charters-grants-become-exact-permission-rules-and-bot-father-adds-the-kits-own.md).
 Decided by: the owner, on 2026-09-26, for a bot's charter deciding which rules it needs and the user's yes before any is written (#344, #353); the architect, on 2026-09-26, for Bot Father listing the rules and slice A's `bot change --allow` (now `permission allow`) recording them with no second list, for it refusing broad rules and leaving them to the user by hand, for health's neutral wording about those, and for a charter change naming the rules allowed now. The owner may overrule the architect's parts. The exact line between narrow and broad is developer-1's, for #353. The owner, on 2026-10-10, for the rules being recorded by `obk permission allow` rather than `bot change` (#527).
 Supersedes: [ADR 0027](0027-a-charters-grants-become-exact-permission-rules.md).
 

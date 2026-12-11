@@ -15,7 +15,7 @@ Supersedes: [ADR 0029](0029-a-rule-is-taken-back-through-the-kit-after-the-users
 keeps every rule a bot is allowed in `bot.yaml`'s `allow`, the kit's default
 set included, and the kit's code writes it into the bot's
 `.claude/settings.json`.
-[ADR 0038](0038-a-charters-grants-become-exact-permission-rules.md) lets a
+[ADR 0038](0038-a-charters-grants-become-exact-permission-rules.md) (superseded, now [ADR 0066](0066-a-charters-grants-become-exact-permission-rules-and-bot-father-adds-the-kits-own.md)) lets a
 charter's grants in the same way, and
 [ADR 0039](0039-a-codex-bots-rules-are-written-in-codexs-own-form.md) makes
 Codex's `.codex/rules/obk.rules` from the same list. `allow` only grew: a rule

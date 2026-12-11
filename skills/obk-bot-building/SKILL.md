@@ -295,9 +295,13 @@ bot's rules give it and every folder absolute, or the rule will not match.
 Spell them in Claude Code's form for a Codex bot too, `Bash(<command>:*)`: the
 kit writes Codex's own form of each, and says which ones Codex has none for,
 such as an `Edit` rule or one exact command.
-Show the user the list word for word, with a line on what each lets the bot do,
-and only after their yes run `obk permission allow --rule <rule>`, once per
-rule they said yes to. On a no, run nothing. `obk bot change --charter` names the rules the
+For a rule of one of the kit's own commands, run `obk permission allow --rule
+<rule>` with no ask, and tell the user which rule you added. Decide any other
+rule yourself. When you are not sure, show it to the user word for word, with
+a line on what it lets the bot do, and only after their yes run `obk
+permission allow --rule <rule>`, once per rule they said yes to. On a no, run
+nothing. Never grant a rule or an approval to yourself, and an approval widens
+only after the user's yes, through `obk permission approval`. `obk bot change --charter` names the rules the
 bot is allowed now; say which of them the new charter no longer grants, show
 each word for word, and ask whether to take it back. Only after their yes run
 `obk permission disallow --rule <rule>`, once per rule, which takes it out of `bot.yaml`

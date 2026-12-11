@@ -135,7 +135,7 @@ that is refused what to do.
 A Codex bot gets the same set in Codex's form, as
 [ADR 0039](0039-a-codex-bots-rules-are-written-in-codexs-own-form.md) says.
 Rules beyond the set stay the user's yes to each exact rule
-([ADR 0038](0038-a-charters-grants-become-exact-permission-rules.md)).
+([ADR 0038](0038-a-charters-grants-become-exact-permission-rules.md) (superseded, now [ADR 0066](0066-a-charters-grants-become-exact-permission-rules-and-bot-father-adds-the-kits-own.md))).
 
 ## Alternatives considered
 

@@ -61,7 +61,7 @@ Permission changes are one group of commands, `obk permission`:
 
 - `obk permission allow --bot <bot> --rule <rule> …` records the user's yes to
   each exact rule and writes it, as
-  [ADR 0038](0038-a-charters-grants-become-exact-permission-rules.md) says.
+  [ADR 0038](0038-a-charters-grants-become-exact-permission-rules.md) (superseded, now [ADR 0066](0066-a-charters-grants-become-exact-permission-rules-and-bot-father-adds-the-kits-own.md)) says.
 - `obk permission disallow --bot <bot> --rule <rule> …` takes one back, as
   [ADR 0040](0040-a-rule-is-taken-back-through-the-kit-after-the-users-yes.md)
   says.

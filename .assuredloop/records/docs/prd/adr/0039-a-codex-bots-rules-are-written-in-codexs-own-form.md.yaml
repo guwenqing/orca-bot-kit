@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-39
     kind: choice
-    text_sha256: 0a030d1a4c907058bacc0af4e4d59693717e74ac6a9cb6c4b1b71a23faf55944
+    text_sha256: c21007df5a5c75a6d62c66b47f074877ad01d2c8e3f8317260c526d115e41fe9
     display: "ADR-39 (0, ADR 0039: A Codex bot's permission rules are written in Codex's own form, from the same list)"

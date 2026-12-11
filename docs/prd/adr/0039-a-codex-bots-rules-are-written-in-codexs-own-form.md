@@ -13,7 +13,7 @@ Supersedes: [ADR 0028](0028-a-codex-bots-rules-are-written-in-codexs-own-form.md
 
 [ADR 0036](0036-the-kit-writes-every-bots-default-permission-rules.md) (superseded, now [ADR 0050](0050-the-kit-writes-every-bots-default-permission-rules.md))
 gives every bot a default set of rules and
-[ADR 0038](0038-a-charters-grants-become-exact-permission-rules.md) the rules
+[ADR 0038](0038-a-charters-grants-become-exact-permission-rules.md) (superseded, now [ADR 0066](0066-a-charters-grants-become-exact-permission-rules-and-bot-father-adds-the-kits-own.md)) the rules
 its charter grants. Both keep what a bot is allowed in `bot.yaml`'s `allow`,
 as Claude Code's rule text.
 
@@ -44,7 +44,7 @@ each rule in such a file, and says it stays.
 `allow` stays the one record of what a bot is allowed, in Claude Code's text. The Codex form
 is made from it:
 
-- `Bash(<words>:*)`, or `Bash(<words> *)`, the words plain as ADR 0038 reads
+- `Bash(<words>:*)`, or `Bash(<words> *)`, the words plain as ADR 0038 (superseded, now ADR 0066) reads
   them, becomes `prefix_rule(pattern=[<words>], decision="allow")`, one word
   per string.
 - `Read(...)` needs nothing: Codex's sandbox reads every file already. So a
