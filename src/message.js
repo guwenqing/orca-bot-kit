@@ -654,6 +654,9 @@ function whoIsSending(bots, sender, tab) {
  */
 export function sessionInTab(bots, tab, shell = process.env[SHELL_ENV]) {
   for (const name of botNames(bots)) {
+    // Orca's own bot serves a moved bot, so no caller is in its tabs, and its
+    // old book is not read (#904). A moved: that cannot be read is scanned as before.
+    if (isMoved(botDir(bots, name))) continue;
     const book = readBook(botDir(bots, name));
     for (const [session, entry] of Object.entries(book.sessions)) {
       if (entry?.tab !== tab) continue;
@@ -663,6 +666,15 @@ export function sessionInTab(bots, tab, shell = process.env[SHELL_ENV]) {
     }
   }
   return undefined;
+}
+
+/** Whether `home`'s bot.yaml holds a `moved:` that can be read; false when it cannot. */
+function isMoved(home) {
+  try {
+    return movedOf(home) !== undefined;
+  } catch {
+    return false;
+  }
 }
 
 /** Why a caller in a Codex session's tab is not taken to be that session, and what puts it right. */
