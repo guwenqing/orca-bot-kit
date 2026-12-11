@@ -355,22 +355,36 @@ async function assertRanDuring(box) {
   assert.equal(ran[0].status, 0, `and its write should have worked: ${ran[0].stdout}${ran[0].stderr}`);
 }
 
+/**
+ * A command that adds `run` to the fake Orca's Runs and then replaces `from`
+ * with `to` in coder's book: another writer that makes its Run and writes it
+ * in while the step's own run-create is under way. Its Run is made then, not
+ * before the step, or the step would take it up from `run-list` (#908).
+ */
+const addRunAndReplaceInBook = (bots, run, from, to) => [process.execPath, '-e', [
+  '{',
+  "const fs = require('fs'); const path = require('path');",
+  "const world = path.join(process.env.OBK_FAKE_ORCA_DIR, 'state.json');",
+  "const state = JSON.parse(fs.readFileSync(world, 'utf8'));",
+  `state.runs = [...(state.runs || []), ${JSON.stringify(run)}];`,
+  "fs.writeFileSync(world, JSON.stringify(state, null, 2) + '\\n');",
+  '}',
+  `{ ${replaceInBook(bots, from, to)[2]} }`,
+].join(' ')];
+
 test('#508 2: when another writer replaced the stale mailbox first, the book keeps theirs, this tab is bound to it, and this step\'s Run is left unused', async (t) => {
   const box = await createSandbox(t);
   const { bots, coder, stale } = await movedToANewMachine(box);
   const theirs = 'run_the_other_writers';
-  await box.orca.set({
-    runs: [...await box.orca.runs(), {
-      id: theirs,
-      objective: 'obk coder/daily',
-      coordinator_handle: null,
-      consumer_generation: 0,
-      legacy: false,
-      created_at: '2026-10-09T12:00:00.000Z',
-      updated_at: '2026-10-09T12:00:00.000Z',
-    }],
-  });
-  await writerDuringRunCreate(box, replaceInBook(bots, `mailbox: ${stale}\n`, `mailbox: ${theirs}\n`));
+  await writerDuringRunCreate(box, addRunAndReplaceInBook(bots, {
+    id: theirs,
+    objective: 'obk coder/daily',
+    coordinator_handle: null,
+    consumer_generation: 0,
+    legacy: false,
+    created_at: '2026-10-09T12:00:00.000Z',
+    updated_at: '2026-10-09T12:00:00.000Z',
+  }, `mailbox: ${stale}\n`, `mailbox: ${theirs}\n`));
   const before = new Set((await box.orca.runs()).map((run) => run.id));
 
   const result = await obkFrom(box, coder, [...MAILBOX, '--json']);
@@ -381,7 +395,7 @@ test('#508 2: when another writer replaced the stale mailbox first, the book kee
   assert.equal(answer.mailbox, theirs, `and names it, got: ${JSON.stringify(answer)}`);
   assert.equal((await sessionIn(bots, 'coder', 'daily')).mailbox, theirs, 'the book keeps the other writer\'s Run');
   assert.equal((await runIn(box, theirs)).coordinator_handle, coder.handle, 'and it is bound to this tab');
-  const made = (await box.orca.runs()).filter((run) => !before.has(run.id));
+  const made = (await box.orca.runs()).filter((run) => !before.has(run.id) && run.id !== theirs);
   assert.equal(made.length, 1, `the step made one Run of its own, got: ${JSON.stringify(made)}`);
   assert.notEqual(made[0].coordinator_handle, coder.handle, 'which is left unused: this tab holds the book\'s Run, not it');
 });

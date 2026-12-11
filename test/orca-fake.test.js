@@ -1298,6 +1298,87 @@ test('#508: a Run the fake does not have, and a legacy one, are refused by run-u
   assert.deepEqual(await box.orca.runs(), [legacy], 'nothing was made, and the legacy Run was bound to nobody');
 });
 
+// `orchestration run-list` (#908), as Orca 1.4.205 answered it live (tech
+// notes, "Listing Runs"): newest first, at most a hundred a page, and a cursor
+// for the next. A fake that listed oldest first, or put every Run on one page,
+// would pass a kit that adopts the wrong Run or never reads the second page.
+
+/** A Run as the fake keeps it, made at minute `n` of one day: a higher `n` is newer. */
+const runAt = (id, objective, n, extra = {}) => ({
+  id,
+  objective,
+  coordinator_handle: null,
+  consumer_generation: 0,
+  legacy: false,
+  created_at: `2026-10-01T10:${String(n).padStart(2, '0')}:00.000Z`,
+  updated_at: `2026-10-01T10:${String(n).padStart(2, '0')}:00.000Z`,
+  ...extra,
+});
+
+test('#908: run-list answers every Run, newest first, each as the fake keeps it, and a null nextCursor when that is all', async (t) => {
+  const box = await createSandbox(t);
+  const { inA, outside } = await twoTabs(box);
+  const seeded = [runAt('run_old', 'obk a/b', 1), runAt('run_mid', 'obk a/c', 2, { legacy: 1 }), runAt('run_new', 'obk a/b', 3)];
+  await box.orca.set({ runs: seeded });
+  const made = inA(['orchestration', 'run-create', '--objective', 'obk made/here']).result.run;
+
+  for (const call of [inA, outside]) {
+    const listed = call(['orchestration', 'run-list', '--limit', '100']);
+    assert.equal(listed.ok, true, `run-list answers, got: ${JSON.stringify(listed)}`);
+    assert.deepEqual(listed.result.runs.map((run) => run.id), [made.id, 'run_new', 'run_mid', 'run_old'], 'the one made last first, then the seeded ones newest first');
+    assert.deepEqual(listed.result.runs[2], seeded[1], 'each Run whole, legacy as it is');
+    assert.equal(listed.result.nextCursor, null, 'and no next page');
+  }
+});
+
+test('#908: run-list pages: at most --limit a page, a nextCursor to the next, the last page with a null one; and --full changes nothing', async (t) => {
+  const box = await createSandbox(t);
+  const { outside } = await twoTabs(box);
+  await box.orca.set({ runs: Array.from({ length: 5 }, (_, n) => runAt(`run_${n}`, `obk x/s${n}`, n)) });
+
+  const first = outside(['orchestration', 'run-list', '--limit', '2', '--full']);
+  assert.deepEqual(first.result.runs.map((run) => run.id), ['run_4', 'run_3']);
+  assert.equal(typeof first.result.nextCursor, 'string');
+  assert.deepEqual(
+    JSON.parse(Buffer.from(first.result.nextCursor, 'base64').toString('utf8')),
+    { createdAt: '2026-10-01T10:03:00.000Z', id: 'run_3' },
+    'the cursor is base64 of the page\'s last Run, as live',
+  );
+  const second = outside(['orchestration', 'run-list', '--limit', '2', '--cursor', first.result.nextCursor]);
+  assert.deepEqual(second.result.runs.map((run) => run.id), ['run_2', 'run_1']);
+  const third = outside(['orchestration', 'run-list', '--limit', '2', '--cursor', second.result.nextCursor]);
+  assert.deepEqual(third.result.runs.map((run) => run.id), ['run_0']);
+  assert.equal(third.result.nextCursor, null);
+
+  const exact = outside(['orchestration', 'run-list', '--limit', '5']);
+  assert.equal(exact.result.runs.length, 5);
+  assert.equal(exact.result.nextCursor, null, 'a page that ends with the last Run has no next one');
+});
+
+test('#908: run-list refuses --limit above 100 as live, refuses a cursor it never gave, and fails when a test says so', async (t) => {
+  const box = await createSandbox(t);
+  const { outside } = await twoTabs(box);
+  await box.orca.set({ runs: Array.from({ length: 101 }, (_, n) => runAt(`run_${n}`, 'obk x/y', n % 60)) });
+
+  const hundred = outside(['orchestration', 'run-list', '--limit', '100']);
+  assert.equal(hundred.result.runs.length, 100);
+  assert.equal(typeof hundred.result.nextCursor, 'string', '101 Runs take two pages of 100');
+  const big = outside(['orchestration', 'run-list', '--limit', '101']);
+  assert.equal(big.ok, false);
+  assert.equal(big.error.code, 'invalid_argument');
+  assert.equal(big.error.message, 'Too big: expected number to be <=100');
+  const unknown = outside(['orchestration', 'run-list', '--limit', '100', '--cursor', Buffer.from('{"id":"run_nope"}').toString('base64')]);
+  assert.equal(unknown.ok, false);
+  assert.equal(unknown.error.code, 'invalid_argument');
+
+  const listed = (await box.orca.calls()).filter((call) => call.args[1] === 'run-list').length;
+  await box.orca.set({ fail: { 'orchestration run-list': { code: 'runtime_error', message: 'no', after: listed + 1 } } });
+  assert.equal(outside(['orchestration', 'run-list', '--limit', '100']).ok, true, 'the first page after the failure was set goes through');
+  const refused = outside(['orchestration', 'run-list', '--limit', '100', '--cursor', hundred.result.nextCursor]);
+  assert.equal(refused.ok, false, 'and the one after it is refused');
+  assert.equal(refused.error.code, 'runtime_error');
+});
+
 test('the fake writes down which terminal each call came from, and nothing for a plain shell', async (t) => {
   const box = await createSandbox(t);
   const { inA, inB, outside } = await twoTabs(box);
