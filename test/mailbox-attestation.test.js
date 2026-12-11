@@ -440,8 +440,12 @@ test('#317: a session with no mailbox in its book gets one the next time the kit
   await addBot(box, null, 'coder', 'codex');
   await obkIn(box, null, ['up', '--bots', 'bots', '--bot', 'coder']);
   const book = await bookIn(bots, 'coder');
+  const forgotten = book.sessions.daily.mailbox;
   delete book.sessions.daily.mailbox;
   await writeFile(bookOf(bots, 'coder'), stringify(book));
+  // A book written before mailboxes: Orca has no Run of the session's either,
+  // or the step would take that one up rather than make one (#908).
+  await box.orca.set({ runs: (await box.orca.runs()).filter((run) => run.id !== forgotten) });
   await closeTab(box, await tabOf(box, bots, 'coder'));
   const runs = (await box.orca.runs()).length;
 
@@ -854,13 +858,14 @@ const moveTab = (bots, from, to) => [process.execPath, '-e', [
   'fs.writeFileSync(file, now);',
 ].join(' ')].map(shellWord).join(' ');
 
-test('#317 review, #321: a session mailbox that made a Run while the book moved to another tab writes nothing and names that Run, and the book\'s Run ends up bound to the tab it names', async (t) => {
+test('#317 review, #321, #908: a session mailbox that made a Run while the book moved to another tab writes nothing and names that Run, and the tab the book names takes that Run up', async (t) => {
   // The review's reproduced race. Tab A's step finds the book naming A and no
   // mailbox, and asks Orca for a Run. Meanwhile the book moves to B, and B's
   // step starts. It waits for A's (#321), so when A comes to write, the book
   // no longer names A: A writes nothing and binds nothing more, and says which
-  // Run of its own it left unused. Then B's step, on the book as it is, gives
-  // the session a Run bound to B, the tab the book names.
+  // Run of its own it made. Then B's step, on the book as it is, finds that Run
+  // by its objective and takes it up, bound to B, rather than make a second
+  // one (#908). So the session ends with one Run, not one in use and one left.
   //
   // The overlap is arranged: the fake moves the book to B and starts B's step,
   // as B, in the middle of A's `run-create`, without waiting for it.
@@ -877,20 +882,22 @@ test('#317 review, #321: a session mailbox that made a Run while the book moved 
   assert.equal(second.code, 0, `B's step, in the tab the book names, works: ${second.output}`);
   const daily = await sessionIn(bots, 'coder', 'daily');
   assert.equal(daily.tab, b.tabId, 'the book names B, as the other run left it');
-  const runs = await box.orca.runs();
-  const kept = runs.find((run) => run.id === daily.mailbox);
-  assert.ok(kept !== undefined && !before.has(kept.id), `the book holds the Run B's step made: ${JSON.stringify(daily)}`);
-  assert.equal(kept.coordinator_handle, b.handle, 'and it is bound to B, the tab the book names');
-  const unused = runs.filter((run) => !before.has(run.id) && run.id !== kept.id);
-  assert.equal(unused.length, 1, `A made one Run of its own, got: ${JSON.stringify(unused)}`);
-  assertFailedPlainly(result, 'coder/daily', unused[0].id);
+  const made = (await box.orca.runs()).filter((run) => !before.has(run.id));
+  assert.equal(made.length, 1, `one Run was made for coder/daily, not two, got: ${JSON.stringify(made)}`);
+  const [x] = made;
+  assert.equal(x.objective, 'obk coder/daily', `with the session's objective, got: ${JSON.stringify(x)}`);
+  const calls = await runCallsSince(box, from);
+  const creates = orcaCallsOf(calls, 'orchestration run-create');
+  assert.deepEqual(creates.map((call) => call.caller), [a.handle], `A made it, and B made none, got: ${shown(calls)}`);
+  assert.equal(daily.mailbox, x.id, `the book holds the Run A made, which B took up: ${JSON.stringify(daily)}`);
+  assert.equal(x.coordinator_handle, b.handle, 'and it is bound to B, the tab the book names');
+  assertFailedPlainly(result, 'coder/daily', x.id);
   // A's own `run-create` bound that Run to A, so "nothing was bound" would be
-  // false: what A says is that its Run is bound here and left unused.
+  // false: what A says is that the Run it made is bound to its tab.
   const said = result.stdout + result.stderr;
-  assert.equal(unused[0].coordinator_handle, a.handle, 'A\'s own Run is bound to A, which is what the step has to say');
   assert.doesNotMatch(said, /nothing was (written down or )?bound/i, `it must not say nothing was bound, got:\n${said}`);
   assert.match(said, /bound to this tab/i, `it says the Run it made is bound to this tab, got:\n${said}`);
-  const byA = (await runCallsSince(box, from)).filter((call) => call.caller === a.handle);
+  const byA = calls.filter((call) => call.caller === a.handle);
   assert.deepEqual(orcaCallsOf(byA, 'orchestration run-use'), [], `A binds nothing more, got: ${shown(byA)}`);
 });
 

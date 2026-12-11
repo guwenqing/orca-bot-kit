@@ -48,11 +48,17 @@ async function coderTab(box, bots) {
   return terminal;
 }
 
-/** Take a session's mailbox out of its book, as a session made on a broken Orca is left. */
-async function forgetMailbox(bots, bot, session) {
+/**
+ * Take a session's mailbox out of its book, as a session made on a broken Orca is left, and
+ * its Run out of Orca: a Run of the session's that Orca still had, its step
+ * would take up again rather than make one (#908).
+ */
+async function forgetMailbox(box, bots, bot, session) {
   const book = await bookIn(bots, bot);
+  const forgotten = book.sessions[session].mailbox;
   delete book.sessions[session].mailbox;
   await writeFile(bookOf(bots, bot), stringify(book));
+  await box.orca.set({ runs: (await box.orca.runs()).filter((run) => run.id !== forgotten) });
 }
 
 /** coder's mailbox step, run in coder's own tab, as its launch line runs it. */
@@ -89,7 +95,7 @@ for (const version of ORCA_MODELS) {
     const box = await createSandbox(t);
     const bots = await fleetIn(box);
     const coder = await coderTab(box, bots);
-    await forgetMailbox(bots, 'coder', 'daily');
+    await forgetMailbox(box, bots, 'coder', 'daily');
     await modelOrca(box, version);
     await box.orca.set({ fail: { 'orchestration run-create': RUNTIME_NO } });
     const from = (await box.orca.calls()).length;
@@ -205,7 +211,7 @@ for (const version of ORCA_MODELS) {
         command: 'orchestration run-create',
         async go(box, bots) {
           const coder = await coderTab(box, bots);
-          await forgetMailbox(bots, 'coder', 'daily');
+          await forgetMailbox(box, bots, 'coder', 'daily');
           return { garbage: { command: 'orchestration run-create', text: garbled }, run: () => stepInCoderTab(box, coder) };
         },
         taken: (calls) => takenCallsOf(version, calls, 'orchestration run-create'),

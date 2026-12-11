@@ -573,6 +573,25 @@
 //               not found or is inspect-only." for a missing Run and a legacy
 //               one alike, so its refusal alone cannot tell the two apart. The
 //               request id after it is as the refusal in #508 showed it.
+//               `orchestration run-list` lists them (#908), as Orca 1.4.205
+//               did live (tech notes, "Listing Runs"): `{ runs, nextCursor }`,
+//               each Run whole, as it is kept here, `legacy` as it is.
+//               Newest first: the fake takes the order of `runs` from the last
+//               to the first, since `run-create` adds a Run at the end, and
+//               does not read `created_at` (every Run it makes has the same
+//               one). A test that seeds Runs puts them in the order they were
+//               made, with `created_at` in that order too. At most `--limit`
+//               a page (100 if left out: Orca's own default was not read);
+//               `--limit` above 100 is refused `invalid_argument`, "Too big:
+//               expected number to be <=100", as live. `nextCursor` is null
+//               on the last page, and otherwise base64 of `{ createdAt, id }`
+//               of the page's last Run, as live; `--cursor <it>` answers the
+//               page after that Run. A cursor that names no Run the fake has
+//               is refused `invalid_argument` (Orca's answer to one was not
+//               seen). `--full` changes nothing here: what 1.4.246 and later
+//               print without it was not read. To make it fail, a test uses
+//               `fail`, `hang`, `crash` or `garbage` as for any command;
+//               `fail` with `after: 1` refuses the second page and not the first.
 //   worktreeSetLoads  true: a `worktree set` that goes through makes Orca's
 //               window load that project's tabs, as it did live (#676): every
 //               terminal at its path that was `orphaned: true` is listed as
@@ -1924,6 +1943,33 @@ if (command === 'orchestration run-show') {
   if (short) ok({ ...shortRun(wanted), removedWork: [] });
   if (answersShort) ok({ run: wanted, removedWork: [] });
   ok({ run: wanted });
+}
+
+// Every Run, newest first, a page at a time (#908; see `runs` at the top).
+if (command === 'orchestration run-list') {
+  const limit = flag('--limit') === undefined ? 100 : Number(flag('--limit'));
+  if (!Number.isInteger(limit) || limit < 1) fail('invalid_argument', `Invalid --limit: ${flag('--limit')}`);
+  if (limit > 100) fail('invalid_argument', 'Too big: expected number to be <=100');
+  const newestFirst = [...(state.runs ?? [])].reverse();
+  let start = 0;
+  const cursor = flag('--cursor');
+  if (cursor !== undefined) {
+    let after;
+    try {
+      after = JSON.parse(Buffer.from(cursor, 'base64').toString('utf8'));
+    } catch {
+      after = undefined;
+    }
+    const at = newestFirst.findIndex((run) => run.id === after?.id);
+    if (at < 0) fail('invalid_argument', `Invalid cursor: ${cursor}`);
+    start = at + 1;
+  }
+  const page = newestFirst.slice(start, start + limit);
+  const last = page.at(-1);
+  const nextCursor = start + limit < newestFirst.length
+    ? Buffer.from(JSON.stringify({ createdAt: last.created_at, id: last.id })).toString('base64')
+    : null;
+  ok({ runs: page, nextCursor });
 }
 
 if (command === 'orchestration send') {

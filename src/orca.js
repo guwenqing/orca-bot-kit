@@ -1346,6 +1346,25 @@ export const makeMailbox = (objective, options) =>
   orchestration(['orchestration', 'run-create', '--objective', `obk ${objective}`], options).run.id;
 
 /**
+ * Every Run Orca lists, newest first: each page of `run-list`, a hundred at a
+ * time, the most Orca gives, while it names a next page (tech notes, section
+ * 1, "Listing Runs"). Throws when a page cannot be read, so a caller never
+ * takes part of the list for the whole (#908). `options` is asked again for
+ * each page when it is a function, so the pages can share one hold.
+ */
+export function listRuns(options) {
+  const runs = [];
+  let cursor;
+  for (;;) {
+    const page = orchestration(['orchestration', 'run-list', '--limit', '100', ...(cursor === undefined ? [] : ['--cursor', cursor])], typeof options === 'function' ? options() : options);
+    if (!Array.isArray(page?.runs)) throw new Error('Orca\'s answer to orchestration run-list has no list of Runs.');
+    runs.push(...page.runs);
+    if (typeof page.nextCursor !== 'string' || page.nextCursor === '') return runs;
+    cursor = page.nextCursor;
+  }
+}
+
+/**
  * Bind a mailbox to the terminal `handle`, which makes it the Run's coordinator
  * and its one reader: Orca refuses a `check` from any other terminal with
  * `consumer_fenced`. A read itself binds nothing, so this is for a session's own
