@@ -606,11 +606,28 @@
 //               handles Orca issued and a Run may still name. Written by the
 //               fake, not by a test.
 //   messages    [{ id, to, from, subject, body, type, priority, threadId,
-//               at, acked }] — everything `orchestration send` has queued, in
-//               the order it was sent. `acked` is what `check --ack` sets on
-//               the messages of the delivery it acknowledges. Those are this
-//               fake's own names, for a test to read; Orca's own words for the
-//               same message are in `asOrca` below.
+//               at, acked, chat }] — everything `orchestration send` has
+//               queued, in the order it was sent. `acked` is what `check --ack`
+//               sets on the messages of the delivery it acknowledges. `chat` is
+//               the `--chat` the send gave, and only there when it gave one: the
+//               chat of an Orca bot the letter goes to, beside `--to bot:<name>`
+//               (#906). Those are this fake's own names, for a test to read;
+//               Orca's own words for the same message are in `asOrca` below.
+//   botChats    { "<bot>": [{ id, title, closed, ... }] } — the chats of each
+//               bot that Orca's own bot feature serves, as `bot chats --bot
+//               <bot> --json` answers them, in Orca 1.4.304's envelope:
+//               `result: { chats: [...] }`, each row as the test gives it. A bot
+//               with no entry here answers an empty list: what Orca answers
+//               for a bot it does not have was not seen, and an empty list is
+//               the fake's choice (#906). Orca hides a row with `closed: true`
+//               unless the call carries `--all`, and so does the fake. A test
+//               makes the call fail with `fail`, `crash` or `garbage`, aimed at
+//               "bot chats". The fake answers no other `bot` command: making,
+//               renaming and closing chats is nothing the kit does.
+//   closedChatsListed  true: `bot chats` lists the closed rows too, without
+//               `--all`, as an Orca would that did not hide them. A kit that
+//               counts a closed chat as open is then seen to (#906). Not an
+//               Orca seen anywhere; left out, closed rows are hidden as above.
 //   deliveries  [{ id, run, messageIds, acknowledged }] — the batches a plain
 //               `check` has handed over, as Orca 1.4.209 keeps them (read in
 //               its bundle, `getOrCreateRunDelivery` and
@@ -1990,6 +2007,8 @@ if (command === 'orchestration send') {
     threadId: flag('--thread-id') ?? null,
     at: `2026-09-21T12:00:0${n % 10}.000Z`,
     acked: false,
+    // The chat of an Orca bot, beside `--to bot:<name>` (#906), when one is named.
+    ...(flag('--chat') === undefined ? {} : { chat: flag('--chat') }),
   };
   state.messages = [...(state.messages ?? []), message];
 
@@ -2448,6 +2467,17 @@ if (command === 'automations remove') {
   state.automations = state.automations.filter((one) => one !== automation);
   save();
   ok({ removed: { id: automation.id, name: automation.name } });
+}
+
+// The chats of a bot that Orca's own bot feature serves (`botChats`, #906).
+// Read, never made: the fake answers no command that makes, renames or closes
+// a chat, so a kit that tried would be refused `unknown_command` below.
+if (command === 'bot chats') {
+  const bot = flag('--bot');
+  if (bot === undefined) fail('missing_argument', 'bot chats needs --bot');
+  const rows = (state.botChats ?? {})[bot] ?? [];
+  const listed = args.includes('--all') || state.closedChatsListed === true ? rows : rows.filter((row) => row.closed !== true);
+  ok({ chats: listed });
 }
 
 fail('unknown_command', `orca has no "${command}" command in this fake`);

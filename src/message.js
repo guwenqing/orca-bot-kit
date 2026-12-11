@@ -27,7 +27,7 @@ import { writeKitFile } from './kit-files.js';
 import { MAILBOX_WAIT_MS, readBook, takeLineTurn, takeMailboxTurn, TYPING_HELD, TYPING_WAIT_MS } from './book.js';
 import { botDir, botNames, movedOf, readBot } from './bot.js';
 import { harnessOf, isAddressOf, kitFolders, ownCli, reachesMail, SHELL_ENV, shellWord } from './launch.js';
-import { ackMailbox, coordinatorOf, findProject, isRunning, listedOrphaned, loadInWindow, postMessage, pressEscape, readMailbox, readsCarryRequest, RUN_GONE_WHY, runMissing, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, useMailbox } from './orca.js';
+import { ackMailbox, botChats, coordinatorOf, findProject, isRunning, listedOrphaned, loadInWindow, postMessage, pressEscape, readMailbox, readsCarryRequest, RUN_GONE_WHY, runMissing, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
 import { newMailbox } from './up.js';
 
@@ -97,8 +97,9 @@ export function findSession(bots, target) {
  * advance rather than working around a hold (PRD 6.9).
  */
 export function roadBetween(from, to) {
-  // Orca's own bot takes the letter for a bot with moved: (#904).
-  if (to.moved === true) return { transport: 'orca', address: `bot:${to.bot}`, moved: true };
+  // Orca's own bot takes the letter for a bot with moved: (#904), in the
+  // session's own chat when one is named (#906).
+  if (to.moved === true) return { transport: 'orca', address: `bot:${to.bot}`, moved: true, ...chatOf(to) };
   const pair = from.harness === 'claude' && to.harness === 'claude' && from.approval === to.approval;
   const mailbox = to.mailbox === undefined ? undefined : `run:${to.mailbox}`;
   if (pair && to.address !== undefined) {
@@ -118,6 +119,42 @@ export function roadBetween(from, to) {
     // rather than left to wonder (review of PR #132, finding 1).
     unnamed: pair ? true : undefined,
   };
+}
+
+/** How long Orca is given to list a moved bot's chats. */
+const CHATS_MS = 10_000;
+
+/**
+ * The chat of Orca's own bot that a moved bot's session is (PRD 6.9, #906):
+ * `{ chat }` for the one open chat titled with the session's name; `{}` for
+ * the Home Chat, when no open chat has that title and the session is the
+ * bot's first long-lived one; else `{ trouble }`, and nothing is sent. The
+ * bot named alone goes to the Home Chat, and Orca is not asked.
+ */
+function chatOf(to) {
+  if (to.session === undefined) return {};
+  const who = `${to.bot}/${to.session}`;
+  let rows;
+  try {
+    rows = botChats(to.bot, { timeoutMs: CHATS_MS });
+  } catch (error) {
+    return { trouble: `${who}: the kit could not list the chats of Orca's bot ${to.bot}, so it cannot tell which chat is ${to.session}'s: ${error.message} Nothing is sent.` };
+  }
+  const ids = rows
+    .filter((row) => row !== null && typeof row === 'object' && row.closed !== true && row.title === to.session && typeof row.id === 'string')
+    .map((row) => row.id);
+  if (ids.length === 1) return { chat: ids[0] };
+  if (ids.length > 1) {
+    return { trouble: `${who}: Orca's bot ${to.bot} has ${ids.length} open chats titled ${to.session} (${ids.join(', ')}), so the kit cannot tell which one is the session's. Close or rename all but one in Orca. Nothing is sent.` };
+  }
+  if (firstLongLived(to.home, to.bot) === to.session) return {};
+  return { trouble: `${who}: Orca's bot ${to.bot} has no open chat titled ${to.session}, and ${to.session} is not the bot's first long-lived session, whose letters go to the Home Chat. Nothing is sent.` };
+}
+
+/** The first session in a bot's bot.yaml that its book does not mark temporary, or undefined. */
+function firstLongLived(home, name) {
+  const book = readBook(home).sessions;
+  return readBot(home, name).sessions.find((session) => book[session.name]?.temporary === undefined)?.name;
 }
 
 /**
@@ -157,7 +194,7 @@ export function lookUp(bots, { to: target, from: sender, tab }) {
   const from = whoIsWriting(bots, sender, tab);
   const to = findSession(bots, target);
   const road = roadBetween(from, to);
-  const trouble = to.trouble ?? (road.address === undefined ? notUpYet(to) : undefined);
+  const trouble = to.trouble ?? road.trouble ?? (road.address === undefined ? notUpYet(to) : undefined);
 
   return {
     bots,
@@ -237,6 +274,7 @@ export async function sendMessage(bots, { to: target, from: sender, tab, subject
   }
 
   if (to.trouble !== undefined) return { ...answer, sent: false, trouble: to.trouble };
+  if (road.trouble !== undefined) return { ...answer, sent: false, trouble: road.trouble };
   if (road.address === undefined) return { ...answer, sent: false, trouble: notUpYet(to) };
   if (from.mailbox === undefined) {
     return {
@@ -257,6 +295,7 @@ export async function sendMessage(bots, { to: target, from: sender, tab, subject
     : interruptBusy(to);
   const posted = postMessage({
     to: road.address,
+    chat: road.chat,
     from: `run:${from.mailbox}`,
     subject,
     body: written.body,

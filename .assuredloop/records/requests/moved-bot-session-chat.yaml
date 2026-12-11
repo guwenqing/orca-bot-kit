@@ -1,0 +1,29 @@
+schema: assuredloop/1
+request: moved-bot-session-chat
+tier: "1"
+status: concluded
+sources:
+  - file: 2026-12-11-owner-words.md
+    kind: owner-words
+    sha256: fb376e19c95011c576bdcc2ae28316107e913b6dcefb75326ed61389bb8bd13d
+    taken: 2026-12-11T05:34Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: f657f910723afc6585df96c3c1d3aa61ed2ed13ad0c9cf019ee72152d3af709d
+    title: A session of a bot that Orca's own bot serves gets the road to its own chat
+signoff:
+  - id: S1
+    file: 2026-12-11-signoff.md
+    sha256: 024a8a23b44916c34b5b879744e672c52bdf262cd53e81af961d3d172cfd6e55
+    signed: 2026-12-11T18:07Z
+    source: https://github.com/guwenqing/orca-bot-kit/issues/906#issuecomment-7630038217
+    words: 都同意按照你的意思来
+    presented: "A progress report in Chinese, then one question that explained in full why the moves need it (mail between moved and unmoved bots), the cost of not signing, the advice to sign, and this R1 quoted word for word; the same question also asked for the #907 R1 sign-off and the #113 job settings"
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 1, sha256: f657f910723afc6585df96c3c1d3aa61ed2ed13ad0c9cf019ee72152d3af709d }
+decisions: []
+tasks: []
+bindings:
+  - { holder: moved-bot-session-chat/R1, link: from, target: moved-bot-session-chat/2026-12-11-owner-words.md, holder_sha256: f657f910723afc6585df96c3c1d3aa61ed2ed13ad0c9cf019ee72152d3af709d, target_sha256: fb376e19c95011c576bdcc2ae28316107e913b6dcefb75326ed61389bb8bd13d }
