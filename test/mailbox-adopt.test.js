@@ -28,6 +28,10 @@
 //       lock and two-writers rules of mailbox-run-gone.test.js hold.
 //   A9. `obk message check` takes a Run up the same way when its Run is gone.
 //   A10. The kit deletes no Run.
+//   A11. On a check's way, the `run-list` pages and the bind or make after
+//       them share the check's one hold of forty seconds (README): a slow
+//       Orca does not keep the check past it, and a check that runs out of
+//       time binds nothing, makes nothing and leaves the book as it was.
 //
 // The wording is the kit's: what is pinned is the ids, the exit code, the
 // `change` value, the book and the Orca calls. Everything runs through the CLI
@@ -636,4 +640,45 @@ test('#908 A9: a check in the session\'s own tab whose Run Orca deleted takes up
     JSON.stringify(answer.messages ?? []).includes(subject) || next.stdout.includes(subject),
     `the letter that waited in it is read, by this check or the next, got:\n${first.stdout}\n${saidBy(next)}`,
   );
+});
+
+// ---------------------------------------------------------------------------
+// A11: the pages share the check's forty seconds
+// ---------------------------------------------------------------------------
+
+/** How long each `run-list` page takes to answer here: under the twenty seconds a call is given, and three of them near the forty. */
+const PAGE_MS = 13_000;
+
+/** A check that holds its turn this long or more has held it past its forty seconds, with slack for starting processes (as mailbox-turns.test.js). */
+const CHECK_LET_GO_BY_MS = 46_000;
+
+test('#908 A11: a check whose Run Orca deleted, with many slow run-list pages, lets go within about forty seconds, and binds, makes and writes nothing', { timeout: 150_000 }, async (t) => {
+  // Four pages of a hundred other Runs, and the session's own Run on the
+  // fifth: five pages at thirteen seconds each are sixty-five seconds. The
+  // check's forty seconds run out on the fourth page, before the fifth shows
+  // the Run of its own, so it ends with nothing taken up.
+  const box = await createSandbox(t);
+  const bots = await fleet(box);
+  await obkOk(box, ['up', '--bots', 'bots', '--bot', 'coder']);
+  const coder = await tabOf(box, bots);
+  const stale = (await sessionIn(bots, 'coder', 'daily')).mailbox;
+  assert.ok(typeof stale === 'string' && stale !== '', 'the premise: coder/daily has its mailbox');
+  await orcaDeletesRun(box, stale);
+  await seed(box, runOf('run_left_behind', OURS, 1), ...othersOf(400));
+  await box.orca.set({ hang: { command: 'orchestration run-list', ms: PAGE_MS } });
+  const book = await bookIn(bots, 'coder');
+  const runs = await box.orca.runs();
+  const from = (await box.orca.calls()).length;
+
+  const started = Date.now();
+  const result = await box.run(CHECK, { env: { ...inTab(box, coder), ...launchLineEnv(box) } });
+  const took = Date.now() - started;
+
+  assert.ok(took < CHECK_LET_GO_BY_MS, `it lets go within about forty seconds, took ${took} ms`);
+  assertFailedPlainly(result);
+  const since = await callsSince(box, from);
+  assert.ok(orcaCallsOf(since, 'orchestration run-list').length > 0, `the premise: run-list was asked, got: ${shown(since)}`);
+  assert.deepEqual(orcaCallsOf(since, 'orchestration run-create'), [], `no Run is made, got: ${shown(since)}`);
+  assert.deepEqual(await box.orca.runs(), runs, 'Orca\'s Runs are as they were: none made, none bound');
+  assert.deepEqual(await bookIn(bots, 'coder'), book, `and the book is as it was, its mailbox still ${stale}`);
 });
