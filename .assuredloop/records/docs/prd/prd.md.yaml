@@ -171,7 +171,7 @@ paragraphs:
     display: KIT-56 (6.9:2, in [PRD-16] 6.9 Messaging)
   - id: KIT-57
     kind: rule
-    text_sha256: 73581642aedb402b10433ae7d27aab05da4729efede25515f4f6652154f93f32
+    text_sha256: cf83c94612e41d9d18e37ada9a1d2df2868b4067129c36a1cb5b12a20bbb3b7b
     display: KIT-57 (6.9:3, in [PRD-16] 6.9 Messaging)
   - id: KIT-37
     kind: note

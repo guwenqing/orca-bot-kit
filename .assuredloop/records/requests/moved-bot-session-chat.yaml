@@ -1,7 +1,7 @@
 schema: assuredloop/1
 request: moved-bot-session-chat
 tier: "1"
-status: open
+status: concluded
 sources:
   - file: 2026-12-11-owner-words.md
     kind: owner-words
