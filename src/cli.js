@@ -1855,11 +1855,13 @@ function permissionsOf(bots, name) {
 /**
  * What a charter change says about the permission rules: the ones the bot is
  * allowed now beyond the kit's defaults, word for word, which stay allowed, and
- * that a new one is written only after the user's yes to the new charter's.
+ * how a new one is written: Bot Father adds one for the kit's own commands
+ * with no ask, and decides any other, asking the user when it is not sure
+ * (ADR 0066).
  */
 function charterRulesLines(bots, bot, rules) {
   const name = bot.name;
-  const until = `No new rule is written until the user answers: list the rules the new charter grants, show them to the user word for word, and allow the ones they say yes to with  ${shellWord(ownCli())} permission allow --bots ${shellWord(bots)} --bot ${shellWord(name)} --rule <rule>`;
+  const until = `List the rules the new charter grants, and write each with  ${shellWord(ownCli())} permission allow --bots ${shellWord(bots)} --bot ${shellWord(name)} --rule <rule>: a rule for one of the kit's own commands with no ask, and any other on Bot Father's judgement, after the user's yes when it is not sure. A broad rule stays the user's to add by hand.`;
   if (rules.length === 0) return [`${name} is allowed no permission rules beyond the kit's defaults. ${until}`];
   const settings = runsOnClaude(bot) ? ` and ${path.join('bots', name, '.claude', 'settings.json')}` : '';
   // The kit owns the Codex file whole and rewrites it from bot.yaml (#354).

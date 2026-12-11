@@ -1,0 +1,79 @@
+schema: assuredloop/1
+request: permission-rule-who-adds
+tier: "1"
+status: concluded
+sources:
+  - file: 2026-12-11-owner-words.md
+    kind: owner-words
+    sha256: 7053b275245cf4e43c759dd3a7b00a2cd88b55f0f44ce653854d364676308c8c
+    taken: 2026-12-11T05:37Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d
+    title: Bot Father adds a rule for the kit's own commands, and decides the rest
+signoff:
+  - id: S1
+    file: 2026-12-11-signoff.md
+    sha256: 53485cd094aa6e3c1686c96e34a85bd335f9183ac9ce1e404b82d4bb35dcd815
+    signed: 2026-12-11T18:07Z
+    source: https://github.com/guwenqing/orca-bot-kit/issues/907#issuecomment-7630038927
+    words: 都同意按照你的意思来
+    presented: "A progress report in Chinese, then one question that explained in full why the old kit's design document must match the owner's permission decision of 2026-12-10, the cost of not signing, the advice to sign, and this R1 quoted word for word; the same question also asked for the #906 R1 sign-off and the #113 job settings"
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 1, sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d }
+decisions: []
+tasks: []
+bindings:
+  - { holder: permission-rule-who-adds/R1, link: from, target: permission-rule-who-adds/2026-12-11-owner-words.md, holder_sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d, target_sha256: 7053b275245cf4e43c759dd3a7b00a2cd88b55f0f44ce653854d364676308c8c }
+  - { holder: ADR-66, link: decides, target: KIT-26, holder_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876, target_sha256: e4d6e7aac25109f98c013a8f3a638e0eda5c87122b7cca633e0b080b5164635f, judgement: J6 }
+  - { holder: ADR-66, link: decides, target: permission-rule-who-adds/R1, holder_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876, target_sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d, target_version: 1 }
+  - { holder: ADR-66, link: supersedes, target: ADR-38, holder_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876, target_sha256: c2afb68bac336deaaa16b34bfa09450ecdc55d4549c70cafc077b80ccfbcf837, judgement: J8 }
+  - { holder: ADR-66, link: source, target: permission-rule-who-adds/R1, holder_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876, target_sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d, target_version: 1 }
+  - { holder: KIT-26, link: serves, target: permission-rule-who-adds/R1, holder_sha256: e4d6e7aac25109f98c013a8f3a638e0eda5c87122b7cca633e0b080b5164635f, target_sha256: ce966cf93fb5cca6d1f7246536aa59c364a006a263e9e655459b7bbaa3ed942d, target_version: 1 }
+judgements:
+  - id: J1
+    hint: adr-changed
+    on: ADR-38
+    reason: "ADR 0038 is superseded by ADR 0066: only its two status lines changed, as the repo's rule for a superseded record says. Its decision text is unchanged."
+    files:
+      - { file: docs/prd/adr/0038-a-charters-grants-become-exact-permission-rules.md, text_sha256: 87fd1fc0288d973efc952e93dfa293931348c5f078a2994313659bca8c87fd75, status_sha256: 44ef1da0ac36b7ab90a8a26c94302616472527de1e952252f19efbc37fc98c5c }
+    recorded: 2026-12-11T18:18Z
+  - id: J2
+    hint: adr-changed
+    on: ADR-39
+    reason: "Only a citation changed: ADR 0038 is now followed by (superseded, now ADR 0066), as ADR 0066 replaces ADR 0038. Its decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0039-a-codex-bots-rules-are-written-in-codexs-own-form.md, text_sha256: 48dd76ad5a1d70d5c9d8b76a047cff1a246be9a2c43995df0a56b47209caec46, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-11T18:18Z
+  - id: J3
+    hint: adr-changed
+    on: ADR-40
+    reason: "Only a citation changed: ADR 0038 is now followed by (superseded, now ADR 0066), as ADR 0066 replaces ADR 0038. Its decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0040-a-rule-is-taken-back-through-the-kit-after-the-users-yes.md, text_sha256: 6755575c6ae038235fd8d766bf785cbbafd7b76e9011f840e19fd1da326ff1f3, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-11T18:18Z
+  - id: J4
+    hint: adr-changed
+    on: ADR-50
+    reason: "Only a citation changed: ADR 0038 is now followed by (superseded, now ADR 0066), as ADR 0066 replaces ADR 0038. Its decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0050-the-kit-writes-every-bots-default-permission-rules.md, text_sha256: 8f172b64635ea99b15afffea735607d7030726dc0cdb5cc0218efc717ad4de43, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-11T18:18Z
+  - id: J5
+    hint: adr-changed
+    on: ADR-51
+    reason: "Only a citation changed: ADR 0038 is now followed by (superseded, now ADR 0066), as ADR 0066 replaces ADR 0038. Its decision is unchanged."
+    files:
+      - { file: docs/prd/adr/0051-permission-changes-and-risky-operations-have-commands-of-their-own.md, text_sha256: e9aeccc7aadc3078bf9cafa9b0eaec143e1a36452786eac452398b34812d0fb9, status_sha256: 070c160a6299c5438070b1aa737b14fc2992ed49579c14264884886a5876f971 }
+    recorded: 2026-12-11T18:18Z
+  - { id: J6, hint: stale-base, on: ADR-66, reason: "KIT-26 changed in this same change, to state R1 of permission-rule-who-adds, which ADR 0066 decides; the two say the same.", recorded: 2026-12-11T18:18Z }
+  - id: J7
+    hint: adr-changed
+    on: ADR-38
+    reason: ADR 0038 is superseded by ADR 0066. Only its two status lines and its marker changed (decides and source dropped), and the citation notes an accepted record keeps were removed, as the repo's rule for a superseded record says. Its decision text is unchanged.
+    files:
+      - { file: docs/prd/adr/0038-a-charters-grants-become-exact-permission-rules.md, text_sha256: a4259f0412b7bb2c648bb11b18a6bb488364321e7405d075bc31ad0136c4cee6, status_sha256: 44ef1da0ac36b7ab90a8a26c94302616472527de1e952252f19efbc37fc98c5c }
+    recorded: 2026-12-11T18:50Z
+  - { id: J8, hint: stale-base, on: ADR-66, reason: "ADR 0038 changed in this same change only to become superseded by ADR 0066: status lines, marker and citation notes. Its decision text is unchanged.", recorded: 2026-12-11T18:50Z }

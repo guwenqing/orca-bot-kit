@@ -103,7 +103,7 @@ paragraphs:
     display: KIT-25 (6.4, [PRD-11] 6.4 Bots and sessions)
   - id: KIT-26
     kind: rule
-    text_sha256: 505018f090d70ef3f315505848c0f1e1dc2c2ad666b65de057e3af0e13668186
+    text_sha256: e4d6e7aac25109f98c013a8f3a638e0eda5c87122b7cca633e0b080b5164635f
     display: KIT-26 (6.4:1, in [PRD-11] 6.4 Bots and sessions)
   - id: KIT-52
     kind: rule

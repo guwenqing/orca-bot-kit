@@ -1,0 +1,8 @@
+schema: assuredloop/1
+file: docs/prd/adr/0066-a-charters-grants-become-exact-permission-rules-and-bot-father-adds-the-kits-own.md
+status: accepted
+paragraphs:
+  - id: ADR-66
+    kind: choice
+    text_sha256: 4c1d8c1a89fec94044e4acedd1b24bb209a04604a22595b08e0966904a41b876
+    display: "ADR-66 (0, ADR 0066: A charter's grants become exact permission rules, Bot Father adds those for the kit's own commands, and broad rules stay the user's)"

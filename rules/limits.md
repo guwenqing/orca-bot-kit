@@ -27,6 +27,9 @@ Use your harness's read tool on a tool result it saved. A shell copy of it can s
 When something you were told to use is missing (a model, a tool, a file), say
 so and ask. Quietly using a different one hides the change.
 
-Permission rules and approvals are the kit's to write: its default set at once,
-anything else after the user's yes to it, by `"${OBK_CLI:-obk}" permission allow`,
-`disallow` or `approval`. Never edit one in or out yourself, Bot Father included.
+Permission rules are written by `"${OBK_CLI:-obk}" permission allow`. Bot Father, the fleet's
+manager, adds a rule for one of the kit's own commands with no ask. It decides any other rule,
+and asks the user first when it is not sure. A rule for any command, a program with any
+arguments, or any file stays the user's to add by hand. An approval widens only after the
+user's yes, by `"${OBK_CLI:-obk}" permission approval`. No bot grants a rule or an approval
+to itself, and no bot edits one into or out of a settings file by hand.

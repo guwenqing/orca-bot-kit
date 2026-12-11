@@ -4,5 +4,5 @@ status: accepted
 paragraphs:
   - id: ADR-40
     kind: choice
-    text_sha256: 47174b45470a3c47c1fe803a1db375c98af32158f59cad886e1e90aeb52d0a96
+    text_sha256: b715dee2867ad8dbd8aa7f64ac6b1984344116dbbc71f5dca020112227551635
     display: "ADR-40 (0, ADR 0040: A rule is taken back through the kit, after the user's yes, and only one the kit wrote)"

@@ -175,9 +175,14 @@ nobody asked: its own commands for this bots folder, reading a long message,
 `obk bot change`, `obk session add`, `obk session change` and `obk init` are
 not in the set, and keep your yes
 ([ADR 0051](docs/prd/adr/0051-permission-changes-and-risky-operations-have-commands-of-their-own.md)).
-A rule beyond the set is written by `obk permission allow`, after your yes to
-the exact rule. A bot that still holds a rule that the kit gave every bot
-before and that is no longer in the set keeps it: the rule of `obk restart`,
+A rule beyond the set is written by `obk permission allow`. Bot Father adds a
+rule for one of the kit's own commands with no ask. It decides any other rule,
+and asks you first when it is not sure. A broad rule (any command, a program
+with any arguments, or any file) stays yours to add by hand, and an approval
+widens only after your yes, through `obk permission approval`
+([ADR 0066](docs/prd/adr/0066-a-charters-grants-become-exact-permission-rules-and-bot-father-adds-the-kits-own.md)).
+A bot that still holds a rule that the kit gave every bot before and that is
+no longer in the set keeps it: the rule of `obk restart`,
 `obk bot create`, `obk bot change`, `obk session add`, `obk session change`,
 `obk session mail` or `obk session nudge`, or of Orca's
 `orca orchestration check --run`. So does a bot that holds a rule you allowed
