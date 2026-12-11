@@ -1390,13 +1390,25 @@ export function runMissing(id, options) {
 }
 
 /**
+ * The chats of Orca's own bot `bot`, as `orca bot chats --bot <bot>` lists
+ * them: rows of `{ id, title, closed, … }` (#906). Throws when Orca cannot
+ * list them, or answers with no list.
+ */
+export function botChats(bot, options) {
+  const chats = orca(['bot', 'chats', '--bot', bot], options)?.chats;
+  if (!Array.isArray(chats)) throw new Error(`Orca's answer to bot chats --bot ${bot} has no list of chats.`);
+  return chats;
+}
+
+/**
  * Queue one message. `to` and `from` are mailboxes, written `run:<id>`. Orca's
  * whole answer comes back: the letter it queued is its `message`, where Orca
  * says so. Once Orca has taken it, an answer the kit cannot read is no reason
  * to say it was not sent (#730).
  */
-export function postMessage({ to, from, subject, body, type = 'status', thread }) {
+export function postMessage({ to, from, subject, body, type = 'status', thread, chat }) {
   const args = ['orchestration', 'send', '--to', to, '--subject', subject, '--body', body, '--type', type];
+  if (chat !== undefined) args.push('--chat', chat);
   if (from !== undefined) args.push('--from', from);
   if (thread !== undefined) args.push('--thread-id', thread);
   return orchestration(args);
