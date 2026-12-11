@@ -37,8 +37,11 @@ const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
  * It did not come down in #803. The longest unit, limits, is at 18 lines, and
  * each of its lines guards safety, is owner-signed (claude-session-trim, R4), or
  * is a PRD default.
+ *
+ * #907 (R1 of permission-rule-who-adds, signed 2026-12-11) grew limits from 18
+ * to 21 lines, by who may add a permission rule.
  */
-const MAX_BODY_LINES = 18;
+const MAX_BODY_LINES = 21;
 const MAX_LINE = 100;
 
 /** All Codex reads of an instructions file (tech notes, section 3). */
@@ -60,6 +63,11 @@ const CODEX_CAP = 32 * 1024;
  * that is added meets this cap, and that forces a decision on whether every
  * bot must carry it.
  *
+ * Issue #907 set it to the measured size plus the same room: a new bot's file
+ * was 9027 bytes, after the limits unit took the six claims of who may add a
+ * permission rule (R1 of permission-rule-who-adds, signed 2026-12-11), and 117
+ * bytes of room make 9144.
+ *
  * A pass here never says that a rule earns its place in every session. That
  * question is settled where the unit is written and reviewed (issue #140). The
  * small room only makes growth visible: a change that adds a rule line must
@@ -69,7 +77,7 @@ const CODEX_CAP = 32 * 1024;
  * sentence in the begin marker and the headings around the units. They are the
  * implementer's to word, and a small rewording of them must not fail this test.
  */
-const KIT_SHARE = 8800;
+const KIT_SHARE = 9144;
 
 /** Everything in rules/, whatever it is: the shape test needs to see the strays too. */
 async function entries() {
