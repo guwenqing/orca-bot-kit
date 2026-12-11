@@ -1,0 +1,31 @@
+schema: assuredloop/1
+request: moved-bot-orca-road
+tier: "1"
+status: concluded
+sources:
+  - file: 2026-12-10-owner-words.md
+    kind: owner-words
+    sha256: ed00dd559eb0c5a2b66df0cf6a40f0bcb0a20bb52fab63cb0c71e8a7cfb34ead
+    taken: 2026-12-10T21:58Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: aef642759aa3c4c79239c3933c965cf41d365016e32b31d4eac14c5573e371cd
+    title: A bot that Orca's own bot serves gets Orca's road
+signoff:
+  - id: S1
+    file: 2026-12-10-signoff.md
+    sha256: 349d5b9630e9199c8da3c5010c4cab90a22ee26fee7e48097e39e74faf60883e
+    signed: 2026-12-10T21:59Z
+    source: https://github.com/guwenqing/orca-bot-kit/issues/904#issuecomment-7601854697
+    words: yes
+    presented: a question in the kit-dev/architect session that explained the change (old-kit bots cannot reach a bot that moved to Orca's own bots; the new bot.yaml key; the options and their costs; the advice) and quoted R1 of this request in full as the text to sign
+    transcribed_by: kit-dev/architect
+    covers:
+      - { id: R1, version: 1, sha256: aef642759aa3c4c79239c3933c965cf41d365016e32b31d4eac14c5573e371cd }
+decisions: []
+tasks: []
+bindings:
+  - { holder: moved-bot-orca-road/R1, link: from, target: moved-bot-orca-road/2026-12-10-owner-words.md, holder_sha256: aef642759aa3c4c79239c3933c965cf41d365016e32b31d4eac14c5573e371cd, target_sha256: ed00dd559eb0c5a2b66df0cf6a40f0bcb0a20bb52fab63cb0c71e8a7cfb34ead }
+  - { holder: KIT-57, link: serves, target: moved-bot-orca-road/R1, holder_sha256: 73581642aedb402b10433ae7d27aab05da4729efede25515f4f6652154f93f32, target_sha256: aef642759aa3c4c79239c3933c965cf41d365016e32b31d4eac14c5573e371cd, target_version: 1 }
+  - { holder: KIT-57, link: builds-on, target: KIT-36, holder_sha256: 73581642aedb402b10433ae7d27aab05da4729efede25515f4f6652154f93f32, target_sha256: 8a2fb030c77cafbca9873a50e7aca59bf0b5ca453da52280c91fc5d6bdfd81ed }

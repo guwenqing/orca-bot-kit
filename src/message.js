@@ -25,7 +25,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 
 import { writeKitFile } from './kit-files.js';
 import { MAILBOX_WAIT_MS, readBook, takeLineTurn, takeMailboxTurn, TYPING_HELD, TYPING_WAIT_MS } from './book.js';
-import { botDir, botNames, readBot } from './bot.js';
+import { botDir, botNames, movedOf, readBot } from './bot.js';
 import { harnessOf, isAddressOf, kitFolders, ownCli, reachesMail, SHELL_ENV, shellWord } from './launch.js';
 import { ackMailbox, coordinatorOf, findProject, isRunning, listedOrphaned, loadInWindow, postMessage, pressEscape, readMailbox, readsCarryRequest, RUN_GONE_WHY, runMissing, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
@@ -63,6 +63,9 @@ export function findSession(bots, target) {
   // Resolved, because Orca is asked about this folder by path and does not
   // follow a link to it (tech notes, section 1).
   const home = realpathSync(botDir(bots, botName));
+  // Orca's own bot serves a bot with moved:, so its sessions, tabs and
+  // mailboxes are not obk's to look at (PRD 6.9, #904).
+  if (movedOf(home) !== undefined) return { bots, home, bot: botName, session: sessionName, moved: true };
   const bot = readBot(home, botName);
   const session = pickSession(bot, sessionName, target);
   const harness = harnessOf(session, bot.harness);
@@ -94,6 +97,8 @@ export function findSession(bots, target) {
  * advance rather than working around a hold (PRD 6.9).
  */
 export function roadBetween(from, to) {
+  // Orca's own bot takes the letter for a bot with moved: (#904).
+  if (to.moved === true) return { transport: 'orca', address: `bot:${to.bot}`, moved: true };
   const pair = from.harness === 'claude' && to.harness === 'claude' && from.approval === to.approval;
   const mailbox = to.mailbox === undefined ? undefined : `run:${to.mailbox}`;
   if (pair && to.address !== undefined) {
@@ -160,7 +165,7 @@ export function lookUp(bots, { to: target, from: sender, tab }) {
     to: { bot: to.bot, session: to.session, harness: to.harness },
     ...road,
     trouble,
-    ...(road.transport === 'orca' && trouble === undefined && tabListed(to) === false ? noOpenTab(to) : {}),
+    ...(road.transport === 'orca' && to.moved !== true && trouble === undefined && tabListed(to) === false ? noOpenTab(to) : {}),
   };
 }
 
@@ -245,9 +250,11 @@ export async function sendMessage(bots, { to: target, from: sender, tab, subject
 
   const written = bodyOf(bots, { from, to, subject, text, textFile });
   // Looked at before the post, which is the send's last call to Orca (PRD 6.9).
-  const shown = await loaded(to);
+  const shown = to.moved === true ? {} : await loaded(to);
   // The Escape goes first, so the turn has ended when the letter is in.
-  const interrupted = interrupt ? interruptBusy(to) : {};
+  const interrupted = !interrupt ? {} : to.moved === true
+    ? { interrupted: false, interruptTrouble: "Orca's own bot serves it, so the kit has no tab of it to press Escape in" }
+    : interruptBusy(to);
   const posted = postMessage({
     to: road.address,
     from: `run:${from.mailbox}`,
@@ -647,6 +654,9 @@ function whoIsSending(bots, sender, tab) {
  */
 export function sessionInTab(bots, tab, shell = process.env[SHELL_ENV]) {
   for (const name of botNames(bots)) {
+    // Orca's own bot serves a moved bot, so no caller is in its tabs, and its
+    // old book is not read (#904). A moved: that cannot be read is scanned as before.
+    if (isMoved(botDir(bots, name))) continue;
     const book = readBook(botDir(bots, name));
     for (const [session, entry] of Object.entries(book.sessions)) {
       if (entry?.tab !== tab) continue;
@@ -656,6 +666,15 @@ export function sessionInTab(bots, tab, shell = process.env[SHELL_ENV]) {
     }
   }
   return undefined;
+}
+
+/** Whether `home`'s bot.yaml holds a `moved:` that can be read; false when it cannot. */
+function isMoved(home) {
+  try {
+    return movedOf(home) !== undefined;
+  } catch {
+    return false;
+  }
 }
 
 /** Why a caller in a Codex session's tab is not taken to be that session, and what puts it right. */
@@ -681,7 +700,7 @@ function bodyOf(bots, { from, to, subject, text, textFile }) {
 
   const file = path.join(
     kitFolders(bots, from.bot).messages,
-    `${encodeURIComponent(`${from.bot}.${from.session}`)}.${encodeURIComponent(`${to.bot}.${to.session}`)}.${stamp()}.md`,
+    `${encodeURIComponent(`${from.bot}.${from.session}`)}.${encodeURIComponent(to.session === undefined ? to.bot : `${to.bot}.${to.session}`)}.${stamp()}.md`,
   );
   writeKitFile(file, said);
   return {

@@ -1178,7 +1178,7 @@ const commands = {
     // A lookup reads the book and nothing else, so it answers with Orca down:
     // knowing how to reach somebody is worth having when the app is not up.
     const answer = lookUp(bots, { to: values.to, from: values.from, tab: process.env[TAB_ENV] });
-    const where = `${answer.to.bot}/${answer.to.session}`;
+    const where = whereOf(answer.to);
     return {
       answer,
       lines: [
@@ -1203,7 +1203,7 @@ const commands = {
       thread: values.thread,
       interrupt: values.interrupt === true,
     });
-    const where = `${answer.to.bot}/${answer.to.session}`;
+    const where = whereOf(answer.to);
 
     if (!answer.sent) {
       return {
@@ -1351,6 +1351,9 @@ const commands = {
  * a caller told "use the mailbox" about two Claude sessions would otherwise
  * think the kit had forgotten its own rule.
  */
+/** The receiver as `<bot>/<session>`, or the bot alone when Orca's own bot serves it (#904). */
+const whereOf = (to) => (to.session === undefined ? to.bot : `${to.bot}/${to.session}`);
+
 function toLines(answer, bots, where) {
   if (answer.trouble !== undefined) return [`             ${answer.trouble}`];
   if (answer.transport === 'native') {
@@ -1362,6 +1365,9 @@ function toLines(answer, bots, where) {
     ];
   }
   return [
+    ...(answer.moved === true
+      ? [`             ${answer.to.bot} is served by Orca's own bot: its bot.yaml has moved:. Orca's road to it:  orca orchestration send --to ${answer.address}`]
+      : []),
     ...(answer.unnamed === true
       ? [`             ${where} is a Claude session running under no name the kit gave it: it was started before the kit named sessions, and nothing renames a live harness. It gets one the next time it starts. Until then the mailbox is the road that reaches it.`]
       : []),
@@ -1413,6 +1419,9 @@ function sentLines(answer, where) {
  * named as a fact with its cost, not run and not urged: it moves the user's view.
  */
 function noticeLines(answer) {
+  if (answer.moved === true) {
+    return [`             it went to Orca's own bot for ${answer.to.bot}, by Orca's road ${answer.address}: its bot.yaml has moved:.`];
+  }
   if (answer.noOpenTab === true) {
     return [`             it is in its Orca mailbox. ${noOpenTabWords(`${answer.to.bot}/${answer.to.session}`, answer.start)}`];
   }

@@ -660,7 +660,7 @@ export const SESSION_FIELDS = [
 ];
 
 /** Everything the top of a bot's own file can hold. */
-const BOT_FIELDS = ['name', 'harness', 'charter', 'rules', 'skills', 'allow', 'sessions', 'paused', 'temp_roles', 'temp_approval', 'claude_cut', 'claude_keep'];
+const BOT_FIELDS = ['name', 'harness', 'charter', 'rules', 'skills', 'allow', 'sessions', 'paused', 'temp_roles', 'temp_approval', 'claude_cut', 'claude_keep', 'moved'];
 
 /**
  * The keys in a bot's file that the kit does not know, and so that nothing
@@ -766,6 +766,27 @@ function ordered(session) {
     if (session[key] !== undefined) entry[key] = session[key];
   }
   return entry;
+}
+
+/** What a `moved:` map holds (#904). */
+const MOVED_FIELDS = ['since', 'by', 'reason'];
+
+/**
+ * Whether Orca's own bot serves this bot, not obk's sessions: `moved:` in its
+ * bot.yaml, a map of since, by and reason (PRD 6.9, #904). A person or a fleet
+ * manager writes the key, and obk never does. Undefined when the key is not
+ * there; a `moved:` that is not such a map is thrown, with the file and the key.
+ */
+export function movedOf(home) {
+  const file = path.join(home, BOT_YAML);
+  const bot = asMapping(parseYaml(file), file);
+  if (!Object.hasOwn(bot, 'moved')) return undefined;
+  const moved = bot.moved;
+  const isMap = moved !== null && typeof moved === 'object' && !Array.isArray(moved);
+  if (!isMap || MOVED_FIELDS.some((key) => moved[key] === undefined || moved[key] === null)) {
+    throw new Error(`${file} has a moved entry that is not a map of ${MOVED_FIELDS.join(', ')}. moved says that Orca's own bot serves this bot. Fix it, then run the command again.`);
+  }
+  return moved;
 }
 
 function parseYaml(file) {
