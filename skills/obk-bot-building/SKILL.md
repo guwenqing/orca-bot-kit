@@ -292,21 +292,22 @@ merge:*)` for a bot that merges pull requests, `Bash(gh issue close:*)` for one 
 Spell each command as the bot will run it, the kit by the path the bot's rules give it and every
 folder absolute, or the rule will not match. Spell them in Claude Code's form for a Codex bot too,
 `Bash(<command>:*)`: the kit writes Codex's own form of each, and says which ones Codex has none
-for, such as an `Edit` rule or one exact command. For a rule of one of the kit's own commands, run
-`obk permission allow --rule <rule>` with no ask, and tell the user which rule you added. Decide any
-other rule yourself. When you are not sure, show it to the user word for word, with a line on what
-it lets the bot do, and only after their yes run `obk permission allow --rule <rule>`, once per rule
-they said yes to. On a no, run nothing. Never grant a rule or an approval to yourself, and an
-approval widens only after the user's yes, through `obk permission approval`. `obk bot change
---charter` names the rules the bot is allowed now; say which of them the new charter no longer
-grants, show each word for word, and ask whether to take it back. Only after their yes run `obk
-permission disallow --rule <rule>`, once per rule, which takes it out of `bot.yaml` and the bot's
-settings or Codex rules; on a no, run nothing, and it stays allowed. A rule the user added to a
-settings file by hand is theirs to take out; the kit refuses it, and it refuses a rule of its own
-default set too. Keep each rule narrow: a program and what it does. The kit refuses a rule that lets
-the bot run any command, a program with any arguments, or a shell or interpreter with any arguments;
-a user who wants one for a bot adds it to that bot's settings themselves. Propose no rule for what
-the charter does not grant.
+for, such as an `Edit` rule or one exact command. If you are Bot Father, the fleet's manager, run
+`obk permission allow --rule <rule>` with no ask for a rule of one of the kit's own commands, and
+tell the user which rule you added. Decide any other rule, and ask the user first when you are not
+sure. Any other bot sends the list to Bot Father, which decides. To ask, Bot Father shows the user
+each rule word for word, with a line on what it lets the bot do, and only after their yes runs `obk
+permission allow --rule <rule>`, once per rule they said yes to. On a no, it runs nothing. Never
+grant a rule or an approval to yourself, and an approval widens only after the user's yes, through
+`obk permission approval`. `obk bot change --charter` names the rules the bot is allowed now; say
+which of them the new charter no longer grants, show each word for word, and ask whether to take it
+back. Only after their yes run `obk permission disallow --rule <rule>`, once per rule, which takes
+it out of `bot.yaml` and the bot's settings or Codex rules; on a no, run nothing, and it stays
+allowed. A rule the user added to a settings file by hand is theirs to take out; the kit refuses it,
+and it refuses a rule of its own default set too. Keep each rule narrow: a program and what it does.
+The kit refuses a rule that lets the bot run any command, a program with any arguments, or a shell
+or interpreter with any arguments; a user who wants one for a bot adds it to that bot's settings
+themselves. Propose no rule for what the charter does not grant.
 
 A bot that should learn across its sessions can use its harness's own memory,
 turned on for that bot alone, whatever the user's own setting is for everything
