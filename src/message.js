@@ -27,7 +27,7 @@ import { writeKitFile } from './kit-files.js';
 import { MAILBOX_WAIT_MS, readBook, takeLineTurn, takeMailboxTurn, TYPING_HELD, TYPING_WAIT_MS } from './book.js';
 import { botDir, botNames, movedOf, readBot } from './bot.js';
 import { harnessOf, isAddressOf, kitFolders, ownCli, reachesMail, SHELL_ENV, shellWord } from './launch.js';
-import { ackMailbox, botChats, coordinatorOf, findProject, isRunning, listedOrphaned, loadInWindow, postMessage, pressEscape, readMailbox, readsCarryRequest, RUN_GONE_WHY, runMissing, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, useMailbox } from './orca.js';
+import { ackMailbox, botChats, coordinatorOf, findProject, isRunning, listedOrphaned, loadInWindow, ownBotOf, postMessage, pressEscape, readMailbox, readsCarryRequest, RUN_GONE_WHY, runMissing, tabs, tabToTypeInto, TERMINAL_ENV, TIMED_OUT, useMailbox } from './orca.js';
 import { TAB_ENV } from './record.js';
 import { newMailbox } from './up.js';
 
@@ -98,8 +98,12 @@ export function findSession(bots, target) {
  */
 export function roadBetween(from, to) {
   // Orca's own bot takes the letter for a bot with moved: (#904), in the
-  // session's own chat when one is named (#906).
-  if (to.moved === true) return { transport: 'orca', address: `bot:${to.bot}`, moved: true, ...chatOf(to) };
+  // session's own chat when one is named (#906). Orca knows its bot by an id of
+  // its own, not by the fleet's name (#915).
+  if (to.moved === true) {
+    const orcaBot = ownBotOf(to.bot);
+    return { transport: 'orca', address: `bot:${orcaBot}`, moved: true, ...chatOf(to, orcaBot) };
+  }
   const pair = from.harness === 'claude' && to.harness === 'claude' && from.approval === to.approval;
   const mailbox = to.mailbox === undefined ? undefined : `run:${to.mailbox}`;
   if (pair && to.address !== undefined) {
@@ -129,14 +133,15 @@ const CHATS_MS = 10_000;
  * `{ chat }` for the one open chat titled with the session's name; `{}` for
  * the Home Chat, when no open chat has that title and the session is the
  * bot's first long-lived one; else `{ trouble }`, and nothing is sent. The
- * bot named alone goes to the Home Chat, and Orca is not asked.
+ * bot named alone goes to the Home Chat, and Orca is not asked. `orcaBot` is
+ * what Orca knows the bot by; the words name the fleet's bot.
  */
-function chatOf(to) {
+function chatOf(to, orcaBot) {
   if (to.session === undefined) return {};
   const who = `${to.bot}/${to.session}`;
   let rows;
   try {
-    rows = botChats(to.bot, { timeoutMs: CHATS_MS });
+    rows = botChats(orcaBot, { timeoutMs: CHATS_MS });
   } catch (error) {
     return { trouble: `${who}: the kit could not list the chats of Orca's bot ${to.bot}, so it cannot tell which chat is ${to.session}'s: ${error.message} Nothing is sent.` };
   }
