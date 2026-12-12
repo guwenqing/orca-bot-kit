@@ -1,0 +1,14 @@
+# moved-bot-id
+Tier: 1 · Status: open
+
+## Owner's words and dialog
+
+- 2026-12-12 the owner's words, snapshot origin/2026-12-12-owner-words.md
+
+## Organized requirement
+
+<!-- R1 from:2026-12-12-owner-words.md -->
+
+### R1 obk names a moved bot's Orca bot by its id
+
+In obk, for a bot whose bot.yaml has `moved:`, `obk message to` and `obk message send` MUST name Orca's bot by its id, not by the bot's name in the fleet: the road is `orca orchestration send --to bot:<id>`, and the chats are read with `orca bot chats --bot <id> --json`. The id is the `id` in `~/.orca/bots/<bot>/bot.json`, the folder Orca keeps for the bot, whatever display name the bot has in Orca. When that file is not there or gives no id, both commands MUST use the bot's name in the fleet, as before. obk only reads that file. It does not write to Orca's bot folders, and it does not make or rename an Orca bot.

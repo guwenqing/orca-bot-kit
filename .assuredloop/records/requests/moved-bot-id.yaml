@@ -1,0 +1,19 @@
+schema: assuredloop/1
+request: moved-bot-id
+tier: "1"
+status: open
+sources:
+  - file: 2026-12-12-owner-words.md
+    kind: owner-words
+    sha256: 388d030c2a2c1142572510f53ac085f50bbe6168ec48a04522dc2fb02bb884d1
+    taken: 2026-12-12T04:06Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: 3b26e4cfe830fb96edad832f7b9d398264da50b09576b5935ce8fcc073ff78ea
+    title: obk names a moved bot's Orca bot by its id
+signoff: []
+decisions: []
+tasks: []
+bindings:
+  - { holder: moved-bot-id/R1, link: from, target: moved-bot-id/2026-12-12-owner-words.md, holder_sha256: 3b26e4cfe830fb96edad832f7b9d398264da50b09576b5935ce8fcc073ff78ea, target_sha256: 388d030c2a2c1142572510f53ac085f50bbe6168ec48a04522dc2fb02bb884d1 }
