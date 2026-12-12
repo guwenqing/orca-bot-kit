@@ -1409,9 +1409,25 @@ export function runMissing(id, options) {
 }
 
 /**
- * The chats of Orca's own bot `bot`, as `orca bot chats --bot <bot>` lists
- * them: rows of `{ id, title, closed, … }` (#906). Throws when Orca cannot
- * list them, or answers with no list.
+ * What Orca knows its own bot for the fleet's bot `name` by: the `id` in
+ * `~/.orca/bots/<name>/bot.json`, or `name` itself when that file is not there
+ * or gives no id (PRD 6.9, #915). Orca finds a bot by its id or its display
+ * name, and not by its folder (tech notes, section 1). The kit only reads here.
+ */
+export function ownBotOf(name) {
+  let id;
+  try {
+    id = JSON.parse(readFileSync(path.join(homedir(), '.orca', 'bots', name, 'bot.json'), 'utf8'))?.id;
+  } catch {
+    return name;
+  }
+  return typeof id === 'string' && id !== '' ? id : name;
+}
+
+/**
+ * The chats of Orca's own bot `bot`, its id or its display name, as `orca bot
+ * chats --bot <bot>` lists them: rows of `{ id, title, closed, … }` (#906).
+ * Throws when Orca cannot list them, or answers with no list.
  */
 export function botChats(bot, options) {
   const chats = orca(['bot', 'chats', '--bot', bot], options)?.chats;

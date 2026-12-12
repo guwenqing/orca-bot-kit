@@ -1,0 +1,28 @@
+schema: assuredloop/1
+request: moved-bot-id
+tier: "1"
+status: concluded
+sources:
+  - file: 2026-12-12-owner-words.md
+    kind: owner-words
+    sha256: 388d030c2a2c1142572510f53ac085f50bbe6168ec48a04522dc2fb02bb884d1
+    taken: 2026-12-12T04:06Z
+requirements:
+  - id: R1
+    version: 1
+    sha256: 3b26e4cfe830fb96edad832f7b9d398264da50b09576b5935ce8fcc073ff78ea
+    title: obk names a moved bot's Orca bot by its id
+signoff:
+  - id: S1
+    file: 2026-12-12-signoff.md
+    sha256: a2f3eb7f999dd917b54a40ee15fd9d0b7d16115ccc2bb37483622022b642db64
+    signed: 2026-12-12T04:12Z
+    source: https://github.com/guwenqing/orca-bot-kit/issues/915#issuecomment-7644139690
+    words: yes I sign off
+    covers:
+      - { id: R1, version: 1, sha256: 3b26e4cfe830fb96edad832f7b9d398264da50b09576b5935ce8fcc073ff78ea }
+decisions: []
+tasks: []
+bindings:
+  - { holder: moved-bot-id/R1, link: from, target: moved-bot-id/2026-12-12-owner-words.md, holder_sha256: 3b26e4cfe830fb96edad832f7b9d398264da50b09576b5935ce8fcc073ff78ea, target_sha256: 388d030c2a2c1142572510f53ac085f50bbe6168ec48a04522dc2fb02bb884d1 }
+  - { holder: KIT-57, link: serves, target: moved-bot-id/R1, holder_sha256: c254ee37f9eaead2abf50ee4ac7e6fbee6d7e278d81a8f4faa3eda38a13d6714, target_sha256: 3b26e4cfe830fb96edad832f7b9d398264da50b09576b5935ce8fcc073ff78ea, target_version: 1 }

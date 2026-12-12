@@ -2148,3 +2148,28 @@ test('#906 the fake lists a bot\'s chats as given, hides the closed ones unless 
   assert.equal(sent.ok && home.ok, true);
   assert.deepEqual((await box.orca.messages()).map((message) => [message.to, message.chat]), [['bot:mover', 'chat-c'], ['bot:mover', undefined]]);
 });
+
+test('#915 told which bots Orca has, the fake finds one by its exact id or else by its name in any case, and refuses any other in Orca\'s words', async (t) => {
+  const box = await createSandbox(t);
+  const id = '5d0c2f0e-6f0b-4a57-9a43-0d7f3f1f2b11';
+  await box.orca.set({
+    orcaBots: [{ id: 'id-test', name: 'test' }, { id, name: 'Bot Father' }, { id: 'id-decoy', name: id }],
+    botChats: { [id]: [{ id: 'chat-a', title: 'daily' }], 'id-decoy': [{ id: 'chat-decoy', title: 'daily' }] },
+  });
+  const chats = (bot) => answer(ask(box, ['bot', 'chats', '--bot', bot, '--json']));
+  const send = (bot) => answer(ask(box, ['orchestration', 'send', '--to', `bot:${bot}`, '--subject', 's', '--body', 'b', '--json']));
+
+  const found = { bot: 'Bot Father', chats: [{ id: 'chat-a', title: 'daily' }] };
+  assert.deepEqual(chats(id).result, found, 'by its id, before a bot that has that id for a name');
+  assert.deepEqual(chats('bot father').result, found, 'by its name, in any case');
+  assert.deepEqual(chats('test').result, { bot: 'test', chats: [] }, 'a bot with no chats has none');
+  assert.deepEqual(chats('bot-father').error, { code: 'invalid_argument', message: 'No bot named bot-father', data: {} });
+  assert.deepEqual(chats(id.toUpperCase()).result.bot, id, 'an id in another case is no id: only the name matches it');
+
+  assert.equal(send(id).ok, true);
+  assert.equal(send('BOT FATHER').ok, true);
+  const refused = send('bot-father');
+  assert.equal(refused.error?.code, 'bot_not_found');
+  assert.match(refused.error.message, /^There is no bot named bot-father on this computer \(its bots: bot:test, "bot:Bot Father", /);
+  assert.deepEqual((await box.orca.messages()).map((message) => message.to), [`bot:${id}`, 'bot:BOT FATHER'], 'a refused letter is not queued');
+});
