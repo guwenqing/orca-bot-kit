@@ -125,6 +125,14 @@ export function roadBetween(from, to) {
   };
 }
 
+/**
+ * The type of each letter to a moved bot (#919). Orca refuses the bot's reply
+ * to a `status`, and calls a `question` with no reply unanswered. The kit does
+ * not know whether the sender wants a reply, and a `handoff` is right for both
+ * (tech notes, section 1).
+ */
+export const MOVED_LETTER_TYPE = 'handoff';
+
 /** How long Orca is given to list a moved bot's chats. */
 const CHATS_MS = 10_000;
 
@@ -304,6 +312,7 @@ export async function sendMessage(bots, { to: target, from: sender, tab, subject
     from: `run:${from.mailbox}`,
     subject,
     body: written.body,
+    type: to.moved === true ? MOVED_LETTER_TYPE : undefined,
     thread,
   });
   // Orca took it: sent, whatever else its answer says or leaves out (#730).
