@@ -617,13 +617,27 @@
 //               bot that Orca's own bot feature serves, as `bot chats --bot
 //               <bot> --json` answers them, in Orca 1.4.304's envelope:
 //               `result: { chats: [...] }`, each row as the test gives it. A bot
-//               with no entry here answers an empty list: what Orca answers
-//               for a bot it does not have was not seen, and an empty list is
-//               the fake's choice (#906). Orca hides a row with `closed: true`
+//               with no entry here answers an empty list (#906). Orca refuses a
+//               bot it does not have, and the fake does too once a test says
+//               which bots there are (`orcaBots` below, #915). Orca hides a row with `closed: true`
 //               unless the call carries `--all`, and so does the fake. A test
 //               makes the call fail with `fail`, `crash` or `garbage`, aimed at
 //               "bot chats". The fake answers no other `bot` command: making,
 //               renaming and closing chats is nothing the kit does.
+//   orcaBots    [{ id, name }] — the bots Orca's own bot feature has, each with
+//               the `id` and the display `name` of its `bot.json` (#915). With
+//               this given, the fake finds the bot a call names as Orca does
+//               (read in its code and live on 1.4.306), for `bot chats --bot
+//               <x>` and `orchestration send --to bot:<x>` alike: the bot whose
+//               id is exactly <x>, else the one whose name is <x> without regard
+//               to case, else a refusal in Orca's words, with nothing done:
+//               `bot chats` with `invalid_argument`, "No bot named <x>", and
+//               `send` with `bot_not_found`, which lists the bots there are. The
+//               folder Orca keeps a bot in is no name of it. `botChats` is then
+//               keyed by the bot's id, and `bot chats` answers `bot`, the display
+//               name, beside `chats`. A letter keeps the address the send gave.
+//               The fake reads no `bot.json`: a test writes that file itself.
+//               Left out, any bot name is taken as it is, as before #915.
 //   closedChatsListed  true: `bot chats` lists the closed rows too, without
 //               `--all`, as an Orca would that did not hide them. A kit that
 //               counts a closed chat as open is then seen to (#906). Not an
@@ -1972,6 +1986,12 @@ if (command === 'orchestration run-list') {
   ok({ runs: page, nextCursor });
 }
 
+/** The one of `orcaBots` that Orca takes `named` for: by its exact id, else by its name in any case (#915). */
+function orcaBotFor(named) {
+  const bots = state.orcaBots ?? [];
+  return bots.find((bot) => bot.id === named) ?? bots.find((bot) => bot.name.toLowerCase() === named.toLowerCase());
+}
+
 if (command === 'orchestration send') {
   const to = flag('--to');
   if (to === undefined) fail('missing_argument', 'send needs --to');
@@ -1982,9 +2002,13 @@ if (command === 'orchestration send') {
     if (runNamed(run) === undefined) fail('run_not_found', `no run with id ${run}`);
   } else if (/^bot:./.test(to)) {
     // `bot:<name>`, the address of a bot that Orca's own bot feature serves
-    // (#904): Orca takes the letter for the bot. Queued as any letter is, and
-    // the fake keeps no list of such bots. Not seen live: the kit's road as
-    // its requirement states it, not a measured Orca answer.
+    // (#904): Orca takes the letter for the bot. Queued as any letter is. With
+    // `orcaBots` left out, any name is taken; with it, only a bot it lists.
+    const named = to.slice('bot:'.length);
+    if (state.orcaBots !== undefined && orcaBotFor(named) === undefined) {
+      const addresses = state.orcaBots.map(({ name }) => (/\s/.test(name) ? `"bot:${name}"` : `bot:${name}`));
+      fail('bot_not_found', `There is no bot named ${named} on this computer (its bots: ${addresses.join(', ')}), so pick one of those or do the work yourself.`);
+    }
   } else if ((state.terminals ?? []).some((terminal) => terminal.handle === to)) {
     warnings.push({
       code: 'legacy_terminal_recipient',
@@ -2475,9 +2499,11 @@ if (command === 'automations remove') {
 if (command === 'bot chats') {
   const bot = flag('--bot');
   if (bot === undefined) fail('missing_argument', 'bot chats needs --bot');
-  const rows = (state.botChats ?? {})[bot] ?? [];
+  const known = orcaBotFor(bot);
+  if (state.orcaBots !== undefined && known === undefined) fail('invalid_argument', `No bot named ${bot}`);
+  const rows = (state.botChats ?? {})[known?.id ?? bot] ?? [];
   const listed = args.includes('--all') || state.closedChatsListed === true ? rows : rows.filter((row) => row.closed !== true);
-  ok({ chats: listed });
+  ok({ ...(known === undefined ? {} : { bot: known.name }), chats: listed });
 }
 
 fail('unknown_command', `orca has no "${command}" command in this fake`);
