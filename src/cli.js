@@ -20,7 +20,7 @@ import { initBots } from './init.js';
 import { nameSession } from './name.js';
 import { APPROVALS, harnessOf, HARNESSES, ownCli, refuseApprovalArgs, REMOTE_CONTROL_LOST, shellWord, workDirOf } from './launch.js';
 import { unreadSettingsWords } from './memory.js';
-import { checkMail, lookUp, noMailboxYet, sendMessage, sessionInTab } from './message.js';
+import { checkMail, lookUp, MOVED_LETTER_TYPE, noMailboxYet, sendMessage, sessionInTab } from './message.js';
 import { orcaCli, orcaTrouble, RELOAD_LINE, TERMINAL_ENV } from './orca.js';
 import { allowIn, beyondDefaults, botDefaults, isRunRule, refuseBroad, refuseNoCodexForm, runsOnClaude, runsOnCodex, takeBack, writePermissions } from './permissions.js';
 import { pauseSessions, unpauseSessions } from './pause.js';
@@ -1353,7 +1353,7 @@ const commands = {
  * think the kit had forgotten its own rule.
  */
 /** Orca's road to a moved bot: its Home Chat, or the session's own chat (#904, #906). */
-const botRoad = (answer) => `orca orchestration send --to ${answer.address}${answer.chat === undefined ? '' : ` --chat ${answer.chat}`}`;
+const botRoad = (answer) => `orca orchestration send --to ${answer.address}${answer.chat === undefined ? '' : ` --chat ${answer.chat}`} --type ${MOVED_LETTER_TYPE}`;
 
 /** The receiver as `<bot>/<session>`, or the bot alone when Orca's own bot serves it (#904). */
 const whereOf = (to) => (to.session === undefined ? to.bot : `${to.bot}/${to.session}`);
